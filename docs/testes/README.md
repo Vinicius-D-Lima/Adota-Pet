@@ -1,8 +1,19 @@
 # Testes do backend
 
-Catálogo dos testes que o backend do AdotaPet deve ter, com **238 testes** em 26 módulos (107 funcionais, 112 de segurança e 19 de integração ou infraestrutura). Cada teste tem um ID estável e uma explicação do que prova e de como é feito.
+Catálogo-base dos testes planejados para o backend do AdotaPet, com **238 casos** em 26 módulos (107 funcionais, 112 de segurança e 19 de integração ou infraestrutura). Cada caso tem um ID estável e uma explicação do que prova e de como é feito.
 
-> **Estado:** este catálogo nasceu como especificação, antes da implementação do backend. Já estão implementados os prefixos `MONO` ([monorepo.md](monorepo.md)), `INF` ([infra-api.md](infra-api.md)), `AUTH` ([auth.md](auth.md)), `JOB` ([fila-jobs.md](fila-jobs.md)), `STO` ([armazenamento.md](armazenamento.md)), `FAV` ([favoritos.md](favoritos.md)), `FSM` ([maquina-estados.md](maquina-estados.md)), `CHAT` ([chat.md](chat.md)), `NOT` ([notificacoes.md](notificacoes.md)), `PERF` ([perfil.md](perfil.md)), `MATCH` ([matching.md](matching.md)) e `AGD` ([agendamento.md](agendamento.md)), além dos testes de pets e solicitações. `MATCH` e `AGD` também têm testes legados em `apps/api/src/organization.test.ts` (score no detalhe e validação de horários); há cobertura **parcial** de `RBAC` e `ORG`. Os demais IDs abaixo ainda descrevem o contrato futuro. Cada issue de backend traz a lista dos seus testes em uma seção "Testes obrigatórios". À medida que os testes são implementados, a coluna "Como é testado" deve ser mantida em dia.
+> **Estado:** este catálogo nasceu como especificação antes da implementação do backend. O código atual já contém suítes para autenticação, perfis, pets, favoritos, solicitações, máquina de estados, agendamento, chat, matching, adoção, check-ins, avaliações, denúncias, organizações, RBAC, prontuário, notificações, buscas salvas, storage e jobs, além de suítes transversais de segurança. Também existem IDs adicionais que não fazem parte dos 238 casos originais. Portanto, o total do catálogo e o total encontrado no código não são equivalentes até que a matriz seja reconciliada.
+
+> **Atenção:** teste existente não significa teste aprovado. Na revisão documental mais recente, a execução completa ainda apresentava falhas em API e frontend, embora build e typecheck passassem. Consulte o resultado atual do CI ou execute `npm test` antes de afirmar que um requisito está validado.
+
+## Estado de implementação
+
+- O catálogo abaixo continua sendo a referência de intenção e classificação.
+- O nome no código deve começar com o ID entre colchetes.
+- Novos IDs precisam ser adicionados ao documento do módulo e ao total consolidado.
+- Testes ignorados por falta de `TEST_DATABASE_URL` não comprovam o requisito.
+- Testes que falham por fixture ou contrato desatualizado devem ser corrigidos, não simplesmente removidos.
+- Segurança precisa incluir a tentativa de ataque e a verificação do efeito no banco, não apenas o status HTTP.
 
 ## Convenção
 

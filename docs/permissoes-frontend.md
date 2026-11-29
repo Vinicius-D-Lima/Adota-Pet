@@ -70,12 +70,16 @@ diretamente. Erros de rede mostram "Tentar novamente"; 403/404 de vínculo volta
 
 ## Seletor de organização
 
-`useOrganizations()` lê `GET /me/organizations` e, enquanto esse endpoint não existe no
-backend, usa `organizations`/`organization` de `/me/permissions`. O ID ativo fica em
+`useOrganizations()` lê `GET /me/organizations`. A resposta de `/me/permissions` também
+carrega o contexto efetivo usado pelos guards. O ID ativo fica em
 `sessionStorage` (`useSelectedOrganizationId` / `selectOrganization`). Ao trocar,
 `useSwitchOrganization()` invalida `['organization']`, `['me', 'permissions']` e
 `['me', 'organizations']`, recarregando pets, solicitações, membros e adoções do novo
 contexto.
+
+O backend usa `Organization`, `Membership` e `Invitation` como entidades próprias. O papel
+global `MODERADOR` não substitui automaticamente o papel de membro: regras globais e regras
+da organização são avaliadas em contextos diferentes.
 
 ## Endpoints consumidos
 

@@ -2,87 +2,99 @@
 
 ## O que é o AdotaPet
 
-Plataforma de **adoção responsável** de animais. A ideia central é que a pessoa não escolhe só pela foto: ela vê quanto o perfil dela combina com as necessidades de cada pet, responde a um questionário e envia uma solicitação à organização responsável, que decide depois.
+O AdotaPet é uma plataforma web de adoção responsável. Adotantes encontram animais, avaliam a compatibilidade com sua rotina, enviam solicitações e acompanham o processo. Pessoas protetoras e organizações divulgam pets, analisam candidatos, gerenciam adoções e registram informações de saúde. A plataforma também contempla acompanhamento pós-adoção, avaliações, denúncias e moderação.
 
-## Escopo entregue
+## Estado atual
 
-O monorepo reúne o frontend em React + TypeScript (`apps/web`), a API real em Express/Prisma (`apps/api`) e os schemas compartilhados em `packages/shared`. Para desenvolvimento sem banco, o frontend conversa com uma **API REST simulada** (json-server) em `apps/web/mock-server`. O fluxo principal está completo:
+O repositório é um monorepo com:
 
-1. Página inicial e apresentação do produto
-2. Busca e filtros de pets (espécie, porte, sexo, ordenação, texto livre)
-3. Detalhes e necessidades do animal
-4. Compatibilidade entre o perfil do adotante e o pet
-5. Questionário de adoção com validação
-6. Envio e confirmação da solicitação
-7. Acompanhamento e cancelamento das solicitações
-8. Favoritos
-9. Edição do perfil usado na compatibilidade
+- `apps/web`: frontend React + TypeScript;
+- `apps/api`: API Express + Prisma;
+- `packages/shared`: schemas Zod, tipos e contratos compartilhados;
+- `apps/web/mock-server`: API simulada para demonstração sem PostgreSQL.
 
-Além do fluxo, o frontend tem:
+A aplicação real usa PostgreSQL, autenticação JWT, refresh token em cookie `httpOnly`, controle de acesso por função e vínculo com organizações. O modo mock continua útil para demonstrações isoladas, mas não substitui os controles de segurança nem a persistência real.
 
-- estados de carregamento, erro e vazio em todas as telas que leem a API;
-- página 404 e Error Boundary (nenhum erro de renderização deixa a tela em branco);
-- carregamento sob demanda das páginas (code splitting);
-- bloqueio de solicitação duplicada **antes** de a pessoa preencher o questionário;
-- confirmação antes de cancelar uma solicitação;
-- selos de vacinação e castração, critério de tempo disponível na compatibilidade e atalho "Usar minhas preferências";
-- biblioteca de componentes reutilizáveis, estilizada com **Tailwind CSS**, e formulários com **react-hook-form** + Zod;
-- dados de demonstração prontos: 12 pets e uma solicitação de cada status;
-- lint, formatação, testes automatizados e CI.
+## Escopo implementado
 
-## O que ficou fora (por decisão)
+### Adotantes
 
-- **Backend real**, banco de dados, autenticação (JWT) e permissões. Existe um usuário de demonstração fixo.
-- Área da organização (cadastro de pets, gestão de membros).
-- Chat, etapas da solicitação, acompanhamento pós-adoção, notificações, avaliações e denúncias.
-- Migração para Next.js (a issue #7 foi encerrada como "não planejada").
-- **Acessibilidade completa** (menu por teclado, foco visível, teste com axe): foi implementada no PR #81, mas o PR foi **revertido** no #82. Veja [Histórico](historico.md#o-revert-da-acessibilidade-81-e-82).
+- cadastro, login, restauração e encerramento de sessão;
+- perfil pessoal, moradia, rotina e preferências;
+- busca, filtros, paginação, detalhe e favoritos;
+- compatibilidade e questionário de adoção;
+- solicitações, entrevistas, chat e acompanhamento por estágio;
+- adoções e check-ins pós-adoção;
+- notificações, preferências e buscas salvas;
+- criação e acompanhamento de denúncias.
 
-A lista completa do que falta está em [Roadmap e pendências](roadmap.md).
+### Responsáveis e organizações
 
-## Como executar
+- perfil de responsável pessoa física ou instituição;
+- organizações, membros, papéis e convites;
+- cadastro e manutenção de pets;
+- análise das solicitações recebidas;
+- agendamento, aprovação, recusa e registro da adoção;
+- prontuário médico, vacinação, castração, condições e exames;
+- acompanhamento das adoções vinculadas à organização.
 
-Requisitos: Node.js 22 (o CI usa a versão 22) e npm.
+### Plataforma
+
+- avaliações e reputação;
+- denúncias com sigilo do denunciante;
+- papel global de moderador;
+- armazenamento privado compatível com S3 e URLs assinadas;
+- jobs assíncronos com pg-boss;
+- logs estruturados, rate limit, Helmet, CORS e OpenAPI.
+
+## Modos de execução
+
+### Aplicação completa
+
+Requer Node.js 22, PostgreSQL acessível e `apps/api/.env` configurado.
 
 ```bash
-npm install
+npm ci
+npm run db:generate
+npm run db:deploy
+npm run db:seed
+npm run dev:all
+```
+
+- Frontend: <http://localhost:5173>
+- API: <http://localhost:3002>
+- Saúde: <http://localhost:3002/health>
+- OpenAPI: <http://localhost:3002/docs>
+
+### Demonstração sem banco
+
+```bash
+npm ci
 npm run dev:mock
 ```
 
-Um único comando sobe o frontend (Vite) e a API simulada.
-
 - Frontend: <http://localhost:5173>
-- API simulada: <http://localhost:3001> (o Vite faz proxy de `/api` para ela, então não há CORS)
+- API simulada: <http://localhost:3001>
 
-| Comando              | O que faz                                                   |
-| -------------------- | ----------------------------------------------------------- |
-| `npm run dev:mock`   | Frontend + API simulada juntos (uso normal)                 |
-| `npm run dev`        | Só o frontend (Vite)                                        |
-| `npm run mock`       | Só a API simulada                                           |
-| `npm run mock:reset` | Restaura os dados do mock ao estado original                |
-| `npm run build`      | Checagem de tipos + build de produção                       |
-| `npm run preview`    | Serve o build (a API simulada precisa estar rodando também) |
+O mock usa contas e dados de demonstração. Ele não oferece a mesma autenticação, autorização, concorrência, jobs ou armazenamento da API real.
 
-### Variáveis de ambiente
+## Qualidade e estado de validação
 
-| Variável        | Padrão | Onde         | Descrição                                                        |
-| --------------- | ------ | ------------ | ---------------------------------------------------------------- |
-| `VITE_API_URL`  | `/api` | Frontend     | URL base da API. Para usar outra API, basta trocar esta variável |
-| `MOCK_PORT`     | `3001` | API simulada | Porta do json-server                                             |
-| `MOCK_DELAY_MS` | `300`  | API simulada | Latência simulada em milissegundos                               |
+O projeto possui lint, formatação, checagem de tipos, build, testes de frontend, schemas, API e segurança. O catálogo do backend cobre autenticação, autorização, BOLA/IDOR, injeção, uploads, exposição de dados, rate limit e concorrência.
 
-O arquivo `.env.example` traz o valor de `VITE_API_URL` para o modo mock.
+> A existência dos testes não significa que a branch está sempre aprovada. Antes de entregar ou mesclar uma alteração, execute a bateria descrita em [Qualidade, testes e CI](qualidade-e-ci.md) e registre eventuais falhas. Na última revisão documental, o build e o typecheck passaram, mas a suíte completa ainda continha falhas que precisavam ser corrigidas.
 
-### Publicar o frontend
+## Limitações e pendências
 
-O json-server é um processo Node separado. Hospedagens estáticas (Vercel, Netlify, GitHub Pages) **não o executam**. Para entregar por um link publicado, hospede a API simulada à parte (por exemplo no Render ou no Railway) e aponte `VITE_API_URL` para ela. Caso contrário, a entrega deve ser feita rodando localmente. O CI **não faz deploy**: ele só valida.
+- acessibilidade completa ainda precisa ser retomada e validada;
+- não há deploy automático nem observabilidade centralizada;
+- o pipeline dedicado de segurança e os testes dinâmicos continuam pendentes;
+- a cadeia de migrations e a suíte completa devem permanecer verdes sem depender de `db push` como fallback;
+- o modo mock é deliberadamente limitado e não representa a segurança do ambiente real;
+- fotos externas dependem da disponibilidade dos provedores; uploads privados dependem da configuração de storage.
 
-## Quem fez o quê
+A lista atual está em [Roadmap e pendências](roadmap.md).
 
-O projeto foi construído em PRs pequenos sobre a branch `dev`, por duas pessoas (Vinicius e Igor), com apoio do Claude Code. O histórico completo, com autoria e datas, está em [Histórico](historico.md).
+## Documentos históricos
 
-## Manuais e comparação com o plano
-
-- [Manual de instalação](manual-de-instalacao.md), [Manual de operação](manual-de-operacao.md) e [Manual do usuário](manual-do-usuario.md).
-- [Plano de Projeto](plano-de-projeto.md) (versão 1.0, como entregue pela equipe) e [Escopo prometido x entregue](escopo-prometido-vs-entregue.md), com as divergências justificadas.
-- [Prototipagem e refinamento](prototipagem-e-refinamento.md).
+[Plano de Projeto](plano-de-projeto.md), [Prototipagem e refinamento](prototipagem-e-refinamento.md), [Decisões técnicas](decisoes.md) e [Histórico](historico.md) registram etapas anteriores. Afirmações como “somente frontend”, “usuário fixo” ou “sem backend” continuam válidas para aquela fase, não para o estado atual da aplicação.

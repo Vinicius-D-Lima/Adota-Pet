@@ -4,6 +4,8 @@ Comparação entre o [Plano de Projeto](plano-de-projeto.md) (versão 1.0, de 01
 
 > **Como ler:** ✅ entregue como no plano · ➕ entregue **além** do plano · ⚠️ entregue **diferente** do plano · ❌ não entregue.
 
+> **Atualização:** as tabelas preservam a comparação com a entrega acadêmica original. Depois dessa entrega, o repositório recebeu backend real, autenticação, organizações, adoções, prontuário, notificações, denúncias, storage e jobs. As observações “sem backend” ou “usuário demo” abaixo descrevem a fase inicial; o estado corrente está resumido na seção 6.
+
 ## 1. Requisitos funcionais
 
 | Requisito | O plano pede                             | Situação | Como ficou                                                                                                            |
@@ -42,7 +44,7 @@ Comparação entre o [Plano de Projeto](plano-de-projeto.md) (versão 1.0, de 01
 | RNF-07    | Funcionar **sem backend próprio**          | ⚠️       | Depende de uma API simulada (ver [divergência 1](#1-api-simulada-e-persistência-em-vez-de-dados-locais))                      |
 | RNF-08    | Compatibilidade determinística             | ✅       | Função pura `calculateCompatibility`, com testes de 100%, 86%, 71% e 43%                                                      |
 | RNF-09    | Tipagem das principais entidades           | ✅       | Tipos derivados dos schemas Zod                                                                                               |
-| RNF-10    | Executável no ambiente da equipe           | ✅       | `npm ci && npm run dev:mock`, no Node 22 (ver [Manual de instalação](manual-de-instalacao.md))                                |
+| RNF-10    | Executável no ambiente da equipe           | ✅       | Node 22; `dev:all` executa a aplicação real e `dev:mock` mantém a demonstração sem banco                                      |
 
 ## 3. Divergências e justificativas
 
@@ -51,9 +53,9 @@ Comparação entre o [Plano de Projeto](plano-de-projeto.md) (versão 1.0, de 01
 - **Plano:** dados "mantidos em variáveis e estado dos componentes", sem API, sem persistência (seções 2.3, 2.4, 2.5 e 12.3; RNF-07). `App.tsx` guardaria perfil, favoritos e solicitações.
 - **Entregue:** o frontend consome uma API REST simulada (json-server) em `apps/web/mock-server/`, com validação, códigos de erro e persistência em `db.json`.
 - **Por quê:** o desenvolvimento do frontend foi organizado em issues que já separavam frontend e backend (épicos #45 a #51). Para que o backend real entre depois **sem reescrever o frontend**, o contrato foi fixado cedo: o frontend só conhece a `VITE_API_URL`. O mock também permitiu testar regras de servidor (400, 404, 409, 422) e um **teste de contrato** que pegou um bug real.
-- **Efeito no escopo:** não é um backend próprio, e o plano continua valendo no essencial: nenhum dado real, autenticação ou banco de produção. O usuário é um **demo fixo**. O que muda é que os dados sobrevivem a recarregamentos (o plano dizia que não haveria persistência).
+- **Efeito na entrega inicial:** naquela fase ainda não havia backend próprio, autenticação ou banco de produção. O usuário era um **demo fixo** e os dados sobreviviam a recarregamentos no arquivo do mock.
 - **Custo:** para publicar um link é preciso hospedar o mock à parte (ver [Manual de instalação → Publicação](manual-de-instalacao.md#8-publicação)).
-- **Situação atual:** o monorepo já inclui o backend real em `apps/api/` e o contrato Zod em `packages/shared/`; o mock permanece como referência e para demos sem banco. A autenticação de verdade ainda não entrou.
+- **Situação atual:** o monorepo inclui o backend real em `apps/api/`, contratos em `packages/shared/`, PostgreSQL/Prisma e autenticação JWT. O mock permanece como referência e para demos sem banco.
 
 ### 2. Sete critérios de compatibilidade em vez de seis
 
@@ -84,17 +86,17 @@ Comparação entre o [Plano de Projeto](plano-de-projeto.md) (versão 1.0, de 01
 
 ## 4. Extras entregues além do plano
 
-| Extra                                                  | Onde                                            |
-| ------------------------------------------------------ | ----------------------------------------------- |
-| Favoritos com página própria e contadores no menu      | `/favoritos`, `Layout`                          |
-| Bloqueio proativo de solicitação duplicada             | `useActiveRequestForPet`, `ActiveRequestNotice` |
-| Confirmação acessível antes de cancelar                | `ConfirmDialog`                                 |
-| Página 404, Error Boundary e carregamento sob demanda  | `NotFoundPage`, `ErrorBoundary`, `React.lazy`   |
-| Filtros na URL e atalho "Usar minhas preferências"     | `PetsPage`                                      |
-| Teste de contrato entre mock e schemas Zod             | `apps/web/mock-server/contract.test.js`         |
-| CI (lint, formato, tipos, testes e build) e 169 testes | `.github/workflows/ci.yml`                      |
-| Tailwind CSS 4 e react-hook-form                       | Ver [Decisões 16 e 17](decisoes.md)             |
-| Manuais de instalação, operação e do usuário           | `docs/manual-*.md`                              |
+| Extra                                                 | Onde                                            |
+| ----------------------------------------------------- | ----------------------------------------------- |
+| Favoritos com página própria e contadores no menu     | `/favoritos`, `Layout`                          |
+| Bloqueio proativo de solicitação duplicada            | `useActiveRequestForPet`, `ActiveRequestNotice` |
+| Confirmação acessível antes de cancelar               | `ConfirmDialog`                                 |
+| Página 404, Error Boundary e carregamento sob demanda | `NotFoundPage`, `ErrorBoundary`, `React.lazy`   |
+| Filtros na URL e atalho "Usar minhas preferências"    | `PetsPage`                                      |
+| Teste de contrato entre mock e schemas Zod            | `apps/web/mock-server/contract.test.js`         |
+| CI com lint, formato, tipos, testes e build           | `.github/workflows/ci.yml`                      |
+| Tailwind CSS 4 e react-hook-form                      | Ver [Decisões 16 e 17](decisoes.md)             |
+| Manuais de instalação, operação e do usuário          | `docs/manual-*.md`                              |
 
 ## 5. Pendências em relação ao plano
 
@@ -106,3 +108,20 @@ Comparação entre o [Plano de Projeto](plano-de-projeto.md) (versão 1.0, de 01
 | Lições aprendidas, aceite do patrocinador e arquivamento (12.4 e 12.5) | Fora do repositório; cabem ao gerente do projeto                                                                                                    |
 | Versão 1.1 do plano refletindo as divergências acima                   | Sugerida; este documento serve de base                                                                                                              |
 | Dados do plano que **não** foram verificados contra o código           | Cronograma, orçamento (R$ 14.630,00), horas e riscos são gestão do projeto e não se verificam no repositório                                        |
+
+## 6. Evolução posterior à entrega original
+
+Depois da comparação inicial, foram acrescentados:
+
+- API Express com configuração validada, OpenAPI, logs, rate limit e tratamento padronizado de erros;
+- PostgreSQL com Prisma, migrations e seed;
+- cadastro, login, JWT curto, refresh rotacionado e logout;
+- perfis de adotante e responsável;
+- organizações, membros, convites e permissões CASL;
+- favoritos, solicitações, máquina de estados, agendamento e chat;
+- adoções, acompanhamento e check-ins;
+- avaliações, reputação, denúncias e moderação;
+- prontuário médico com dados derivados;
+- notificações, buscas salvas, jobs e storage privado.
+
+Esses itens são evolução além do escopo original e não devem apagar o registro histórico da entrega. A validação atual depende da bateria completa de testes; funcionalidades presentes no código, mas com testes falhando, não devem ser marcadas como integralmente comprovadas.
