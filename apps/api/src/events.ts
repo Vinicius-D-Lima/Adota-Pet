@@ -57,6 +57,16 @@ export const appointmentConfirmedEventSchema = z.strictObject({
   completedAt: z.string().min(1),
 })
 
+/** #21: o adotante pede novos horários; o responsável é notificado. */
+export const APPOINTMENT_RESCHEDULE_REQUESTED = 'AppointmentRescheduleRequested'
+export const appointmentRescheduleRequestedEventSchema = z.strictObject({
+  requestId: stringId,
+  adopterId: stringId,
+  petName: z.string().min(1).max(200),
+  organization: z.string().min(1).max(200),
+  type: z.string().min(1).max(80),
+})
+
 export const MESSAGE_RECEIVED = 'MessageReceived'
 export const messageReceivedEventSchema = z.strictObject({
   requestId: stringId,
@@ -89,6 +99,13 @@ export const checkInReviewedEventSchema = z.strictObject({
   status: z.string().min(1).max(60),
 })
 
+/**
+ * #31/FIL-03: publicado quando um pet entra (ou volta) na lista de disponíveis
+ * e bate com uma busca salva ativa. O produtor (`savedFilterAlerts.ts`) agrupa
+ * por usuário antes de enfileirar; o consumidor de notificações usa a mesma
+ * chave determinística abaixo, o que fecha a deduplicação FIL-05 ponta a ponta.
+ * O `filterId` é apenas rastreabilidade — nunca vai para o corpo do e-mail.
+ */
 export const NEW_MATCHING_PET = 'NewMatchingPet'
 export const newMatchingPetEventSchema = z.strictObject({
   userId: stringId,
@@ -97,12 +114,17 @@ export const newMatchingPetEventSchema = z.strictObject({
   filterId: stringId.optional(),
 })
 
+/** Chave estável do alerta: um pet gera no máximo uma notificação por usuário. */
+export const newMatchingPetKey = (petId: string, userId: string) =>
+  `${NEW_MATCHING_PET}:${petId}:${userId}`
+
 /** Schemas conhecidos pelo despachante do outbox, indexados pelo tipo do evento. */
 export const domainEventSchemas = {
   [NEW_REQUEST_FOR_ORGANIZATION]: newRequestEventSchema,
   [REQUEST_STATUS_CHANGED]: requestStatusChangedEventSchema,
   [APPOINTMENT_PROPOSED]: appointmentProposedEventSchema,
   [APPOINTMENT_CONFIRMED]: appointmentConfirmedEventSchema,
+  [APPOINTMENT_RESCHEDULE_REQUESTED]: appointmentRescheduleRequestedEventSchema,
   [MESSAGE_RECEIVED]: messageReceivedEventSchema,
   [CHECK_IN_DUE]: checkInDueEventSchema,
   [CHECK_IN_OVERDUE]: checkInOverdueEventSchema,

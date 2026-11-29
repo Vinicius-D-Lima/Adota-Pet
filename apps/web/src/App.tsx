@@ -20,6 +20,8 @@ const CompatibilityPage = named(() => import('./pages/CompatibilityPage'), 'Comp
 const QuestionnairePage = named(() => import('./pages/QuestionnairePage'), 'QuestionnairePage')
 const RequestsPage = named(() => import('./pages/RequestsPage'), 'RequestsPage')
 const RequestSuccessPage = named(() => import('./pages/RequestSuccessPage'), 'RequestSuccessPage')
+const MyAdoptionsPage = named(() => import('./pages/MyAdoptionsPage'), 'MyAdoptionsPage')
+const AdoptionDetailPage = named(() => import('./pages/AdoptionDetailPage'), 'AdoptionDetailPage')
 const ProfilePage = named(() => import('./pages/ProfilePage'), 'ProfilePage')
 const CreateAccountPage = named(() => import('./pages/CreateAccountPage'), 'CreateAccountPage')
 const LoginPage = named(() => import('./pages/LoginPage'), 'LoginPage')
@@ -49,6 +51,30 @@ const OrganizationRequestsPage = named(
 const OrganizationRequestDetailPage = named(
   () => import('./pages/OrganizationRequestDetailPage'),
   'OrganizationRequestDetailPage',
+)
+const OrganizationAdoptionsPage = named(
+  () => import('./pages/OrganizationAdoptionsPage'),
+  'OrganizationAdoptionsPage',
+)
+const OrganizationMembersPage = named(
+  () => import('./pages/OrganizationMembersPage'),
+  'OrganizationMembersPage',
+)
+const OrganizationInvitationsPage = named(
+  () => import('./pages/OrganizationInvitationsPage'),
+  'OrganizationInvitationsPage',
+)
+const OrganizationSettingsPage = named(
+  () => import('./pages/OrganizationSettingsPage'),
+  'OrganizationSettingsPage',
+)
+const OrganizationMedicalRecordPage = named(
+  () => import('./pages/OrganizationMedicalRecordPage'),
+  'OrganizationMedicalRecordPage',
+)
+const InvitationAcceptPage = named(
+  () => import('./pages/InvitationAcceptPage'),
+  'InvitationAcceptPage',
 )
 const NotFoundPage = named(() => import('./pages/NotFoundPage'), 'NotFoundPage')
 
@@ -173,6 +199,22 @@ export default function App() {
               }
             />
             <Route
+              path="/adocoes"
+              element={
+                <AccountTypeRoute type="adopter">
+                  <MyAdoptionsPage />
+                </AccountTypeRoute>
+              }
+            />
+            <Route
+              path="/adocoes/:adoptionId"
+              element={
+                <AccountTypeRoute type="adopter">
+                  <AdoptionDetailPage />
+                </AccountTypeRoute>
+              }
+            />
+            <Route
               path="/perfil"
               element={
                 <ProtectedRoute>
@@ -206,7 +248,32 @@ export default function App() {
                 path="/organizacao/solicitacoes/:requestId"
                 element={<OrganizationRequestDetailPage />}
               />
+              <Route path="/organizacao/adocoes" element={<OrganizationAdoptionsPage />} />
+              <Route
+                path="/organizacao/pets/:petId/prontuario"
+                element={<OrganizationMedicalRecordPage />}
+              />
+              <Route
+                element={
+                  <OrganizacaoGuard permission="read" subject="Member">
+                    <Outlet />
+                  </OrganizacaoGuard>
+                }
+              >
+                <Route path="/organizacao/membros" element={<OrganizationMembersPage />} />
+                <Route path="/organizacao/convites" element={<OrganizationInvitationsPage />} />
+              </Route>
+              <Route
+                element={
+                  <OrganizacaoGuard permission="update" subject="Organization">
+                    <Outlet />
+                  </OrganizacaoGuard>
+                }
+              >
+                <Route path="/organizacao/dados" element={<OrganizationSettingsPage />} />
+              </Route>
             </Route>
+            <Route path="/convite/:token" element={<InvitationAcceptPage />} />
             <Route
               path="/cadastro"
               element={
