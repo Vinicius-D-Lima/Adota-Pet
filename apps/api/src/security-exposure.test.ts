@@ -459,9 +459,14 @@ describe('exposição de informações: segredos em respostas logs e repositóri
       /postgresql:\/\/[^/\s:"']+:[^@\s:"']+@(?!host\b)/,
     ]
 
+    // Um valor do .env.example é placeholder documentado, não segredo real:
+    // usá-lo no .env local não pode reprovar a varredura.
+    const placeholders = readFileSync(join(repoRoot, 'apps/api/.env.example'), 'utf8')
+    const secrets = runtimeSecrets().filter((secret) => !placeholders.includes(secret))
+
     for (const file of files) {
       const content = readFileSync(file, 'utf8')
-      for (const secret of runtimeSecrets()) {
+      for (const secret of secrets) {
         expect(content, `${file} não deve conter segredo real`).not.toContain(secret)
       }
       for (const pattern of credentials) {
