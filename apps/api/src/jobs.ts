@@ -304,6 +304,9 @@ export interface JobRunnerOptions {
   spies?: boolean
   max?: number
   pollingIntervalSeconds?: number
+  /** Intervalos do timekeeper; úteis com relógio simulado em testes. */
+  cronMonitorIntervalSeconds?: number
+  cronWorkerIntervalSeconds?: number
   shutdownTimeoutMs?: number
 }
 
@@ -320,6 +323,12 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
     ...(options.clock ? { clock: options.clock } : {}),
     ...(options.spies ? { __test__enableSpies: true } : {}),
     ...(options.max ? { max: options.max } : {}),
+    ...(options.cronMonitorIntervalSeconds
+      ? { cronMonitorIntervalSeconds: options.cronMonitorIntervalSeconds }
+      : {}),
+    ...(options.cronWorkerIntervalSeconds
+      ? { cronWorkerIntervalSeconds: options.cronWorkerIntervalSeconds }
+      : {}),
   })
   let started = false
 

@@ -163,6 +163,11 @@ databaseSuite('fila de jobs (pg-boss)', () => {
       clock,
       spies: true,
       pollingIntervalSeconds: 0.5,
+      // Claim do cron e worker de send-it a cada 1s de relógio simulado:
+      // com os defaults (30s/5s) a ocorrência das 08:00 pode sair da janela
+      // de 60s antes de um claim ser aceito, tornando o teste intermitente.
+      cronMonitorIntervalSeconds: 1,
+      cronWorkerIntervalSeconds: 1,
       shutdownTimeoutMs: 5_000,
     })
     let fired = 0
@@ -173,10 +178,9 @@ databaseSuite('fila de jobs (pg-boss)', () => {
     await clockRunner.start()
     try {
       await clock.setTime(base.getTime() + 15_000)
-      // O timekeeper avalia o cron em passos de até 30s e os workers só
-      // consultam a fila quando o relógio avança. Ticks curtos cobrem a
-      // passagem das 08:00 mesmo se uma avaliação anterior ainda estava em
-      // voo, além de darem ao worker a chance de consumir o job disparado.
+      // Os workers só consultam a fila quando o relógio avança. Ticks curtos
+      // cobrem a passagem das 08:00 e dão ao worker a chance de consumir o job
+      // disparado pelo cron.
       for (let step = 0; step < 12; step += 1) {
         await clock.tick(5_000)
       }
