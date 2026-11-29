@@ -53,11 +53,16 @@ const response: AdoptionsResponse = {
 }
 
 beforeEach(() => {
+  // A fixture tem vencimentos em novembro: sem relógio fixo, um check-in PENDENTE
+  // passa a contar como atrasado conforme o dia da execução e o teste quebra.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-15T12:00:00.000Z'))
   getMock.mockResolvedValue(response)
 })
 
 afterEach(() => {
   vi.clearAllMocks()
+  vi.useRealTimers()
 })
 
 describe('MyAdoptionsPage', () => {

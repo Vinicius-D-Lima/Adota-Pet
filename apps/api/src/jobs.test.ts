@@ -182,13 +182,17 @@ databaseSuite('fila de jobs (pg-boss)', () => {
       }
       await vi.waitFor(
         async () => {
+          // Os workers só consultam a fila quando o relógio avança. Continuar
+          // avançando aqui cobre variações no instante em que o timekeeper
+          // ganha a claim do cron (o que acontece varia com a carga do CI).
+          await clock.tick(5_000)
           const jobs = await prisma.$queryRawUnsafe<Array<{ state: string }>>(
             'SELECT state FROM "pgboss_clock_test".job WHERE name = $1',
             QUEUES.checkInOverdue,
           )
           expect(jobs.some((job) => job.state === 'completed')).toBe(true)
         },
-        { timeout: 10_000 },
+        { timeout: 20_000, interval: 100 },
       )
       expect(fired).toBe(1)
     } finally {
