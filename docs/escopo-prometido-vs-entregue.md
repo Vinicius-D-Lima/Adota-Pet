@@ -44,7 +44,7 @@ Comparação entre o [Plano de Projeto](plano-de-projeto.md) (versão 1.0, de 01
 | RNF-07    | Funcionar **sem backend próprio**          | ⚠️       | Depende de uma API simulada (ver [divergência 1](#1-api-simulada-e-persistência-em-vez-de-dados-locais))                      |
 | RNF-08    | Compatibilidade determinística             | ✅       | Função pura `calculateCompatibility`, com testes de 100%, 86%, 71% e 43%                                                      |
 | RNF-09    | Tipagem das principais entidades           | ✅       | Tipos derivados dos schemas Zod                                                                                               |
-| RNF-10    | Executável no ambiente da equipe           | ✅       | Node 22; `dev:all` executa a aplicação real, `dev:mock` a demonstração sem banco e `docker compose up` sobe tudo prontinho     |
+| RNF-10    | Executável no ambiente da equipe           | ✅       | Node 22; `dev:all` executa a aplicação real, `dev:mock` a demonstração sem banco e `docker compose up` sobe tudo prontinho    |
 
 ## 3. Divergências e justificativas
 

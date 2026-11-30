@@ -2,22 +2,22 @@
 
 ## Stack
 
-| Camada                 | Tecnologia                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| Interface              | React 18, TypeScript (modo `strict`)                                                 |
-| Build e dev server     | Vite 6 (`apps/web`, com proxy `/api` → API em 3002 ou mock em 3001)                  |
-| Rotas                  | react-router-dom 7                                                                   |
-| Estado do servidor     | TanStack Query v5 (`useQuery`, `useInfiniteQuery`, `useMutation`, devtools em dev)   |
-| Estilos                | Tailwind CSS 4 (plugin `@tailwindcss/vite`, tokens no `@theme`), `tailwind-merge`    |
-| Formulários            | react-hook-form 7 + `@hookform/resolvers` (`zodResolver`)                            |
-| Validação em runtime   | Zod 4                                                                                |
-| Ícones                 | lucide-react                                                                         |
-| API simulada           | json-server 0.17.4 (Express por baixo)                                               |
-| Backend                | Express 5 + TypeScript (`@adotapet/api` em `apps/api/`, CORS restrito, helmet, pino) |
-| Contrato compartilhado | schemas Zod em `@adotapet/shared` (`packages/shared/`)                               |
+| Camada                 | Tecnologia                                                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Interface              | React 18, TypeScript (modo `strict`)                                                                                                |
+| Build e dev server     | Vite 6 (`apps/web`, com proxy `/api` → API em 3002 ou mock em 3001)                                                                 |
+| Rotas                  | react-router-dom 7                                                                                                                  |
+| Estado do servidor     | TanStack Query v5 (`useQuery`, `useInfiniteQuery`, `useMutation`, devtools em dev)                                                  |
+| Estilos                | Tailwind CSS 4 (plugin `@tailwindcss/vite`, tokens no `@theme`), `tailwind-merge`                                                   |
+| Formulários            | react-hook-form 7 + `@hookform/resolvers` (`zodResolver`)                                                                           |
+| Validação em runtime   | Zod 4                                                                                                                               |
+| Ícones                 | lucide-react                                                                                                                        |
+| API simulada           | json-server 0.17.4 (Express por baixo)                                                                                              |
+| Backend                | Express 5 + TypeScript (`@adotapet/api` em `apps/api/`, CORS restrito, helmet, pino)                                                |
+| Contrato compartilhado | schemas Zod em `@adotapet/shared` (`packages/shared/`)                                                                              |
 | Banco de dados         | PostgreSQL na nuvem (Neon) no fluxo padrão; Postgres local no compose opcional; Prisma 7 (migrations, database `_test` para testes) |
-| Testes                 | Vitest 5, Testing Library, jsdom, supertest (API simulada e backend)                 |
-| Qualidade              | ESLint 9 (flat config), Prettier, GitHub Actions                                     |
+| Testes                 | Vitest 5, Testing Library, jsdom, supertest (API simulada e backend)                                                                |
+| Qualidade              | ESLint 9 (flat config), Prettier, GitHub Actions                                                                                    |
 
 A API segue camadas por módulo: `routes/` (HTTP) → serviços/funções de domínio → `db.ts` (acesso a dados). A infraestrutura é transversal: `config.ts` valida o ambiente antes de abrir a porta, `validate.ts` aplica os schemas compartilhados nas entradas, `http.ts` padroniza saídas de erro, `logger.ts` registra cada requisição com `requestId` e `openapi.ts` gera a documentação das rotas reais. No desenvolvimento e nos testes o banco fica no Neon; para demonstrações, o `docker-compose.yml` da raiz oferece um ambiente alternativo com Postgres local, migrations e seed automáticos, sem alterar o código da aplicação.
 

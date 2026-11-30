@@ -239,4 +239,4 @@ O GitHub Actions atual valida o código, mas não realiza deploy.
 | `EADDRINUSE`                                      | porta ocupada                                  | encerre a outra instância ou altere a porta                   |
 | `docker: command not found` dentro do WSL         | integração WSL do Docker Desktop desligada     | ative a integração no Docker Desktop e reabra o terminal      |
 | Compose falha em `sha224()` durante as migrations | volume antigo sem a extensão `pgcrypto`        | `docker compose down -v` e suba novamente                     |
-| Porta 5173/3002 conflita com outro processo       | porta já reservada na máquina                  | defina `WEB_PORT`/`API_PORT` no `.env` da raiz                 |
+| Porta 5173/3002 conflita com outro processo       | porta já reservada na máquina                  | defina `WEB_PORT`/`API_PORT` no `.env` da raiz                |

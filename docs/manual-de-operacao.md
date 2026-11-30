@@ -4,27 +4,27 @@ Rotina para manter o AdotaPet em desenvolvimento e diagnóstico. O sistema pode 
 
 ## 1. Comandos principais
 
-| Tarefa                             | Comando                                                   | Observação                                         |
-| ---------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
-| Subir tudo com Docker              | `docker compose up --build`                               | Postgres + API + frontend, com migrations e seed   |
-| Acompanhar logs do compose         | `docker compose logs -f app`                              | API e frontend no mesmo container                  |
-| Parar o compose (mantém dados)     | `docker compose down`                                     | O volume do banco permanece                        |
-| Resetar o banco do compose         | `docker compose down -v && docker compose up`             | Apaga o volume e reaplica migrations/seed          |
-| Frontend + API real                | `npm run dev:all`                                         | Vite 5173 e Express 3002                           |
-| Somente frontend                   | `npm run dev`                                             | Requer API acessível                               |
-| Somente API real                   | `npm run backend`                                         | Requer `apps/api/.env`                             |
-| Frontend + API simulada            | `npm run dev:mock`                                        | Demonstração sem banco                             |
-| Somente API simulada               | `npm run mock`                                            | Porta 3001                                         |
-| Restaurar dados do mock            | `npm run mock:reset`                                      | Recria `db.json` a partir do seed                  |
-| Mock via Docker (sem banco)        | `docker compose --profile mock up mock web-mock --build`  | Frontend 5174 e mock 3001                          |
-| Gerar Prisma Client                | `npm run db:generate`                                     | Execute após alterar o schema                      |
-| Criar migration em desenvolvimento | `npm run db:migrate`                                      | Gera e aplica uma migration                        |
-| Aplicar migrations versionadas     | `npm run db:deploy`                                       | Apropriado para CI e ambientes implantados         |
-| Aplicar seed                       | `npm run db:seed`                                         | Cria os dados iniciais                             |
-| Abrir Prisma Studio                | `npm run db:studio`                                       | Interface de inspeção do banco                     |
-| Estado dos jobs                    | `npm run jobs:status`                                     | Inspeciona a fila pg-boss                          |
-| Reprocessar jobs                   | `npm run jobs:redrive`                                    | Reenvia efeitos pendentes conforme a implementação |
-| Build completo                     | `npm run build`                                           | shared, web e API                                  |
+| Tarefa                             | Comando                                                  | Observação                                         |
+| ---------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
+| Subir tudo com Docker              | `docker compose up --build`                              | Postgres + API + frontend, com migrations e seed   |
+| Acompanhar logs do compose         | `docker compose logs -f app`                             | API e frontend no mesmo container                  |
+| Parar o compose (mantém dados)     | `docker compose down`                                    | O volume do banco permanece                        |
+| Resetar o banco do compose         | `docker compose down -v && docker compose up`            | Apaga o volume e reaplica migrations/seed          |
+| Frontend + API real                | `npm run dev:all`                                        | Vite 5173 e Express 3002                           |
+| Somente frontend                   | `npm run dev`                                            | Requer API acessível                               |
+| Somente API real                   | `npm run backend`                                        | Requer `apps/api/.env`                             |
+| Frontend + API simulada            | `npm run dev:mock`                                       | Demonstração sem banco                             |
+| Somente API simulada               | `npm run mock`                                           | Porta 3001                                         |
+| Restaurar dados do mock            | `npm run mock:reset`                                     | Recria `db.json` a partir do seed                  |
+| Mock via Docker (sem banco)        | `docker compose --profile mock up mock web-mock --build` | Frontend 5174 e mock 3001                          |
+| Gerar Prisma Client                | `npm run db:generate`                                    | Execute após alterar o schema                      |
+| Criar migration em desenvolvimento | `npm run db:migrate`                                     | Gera e aplica uma migration                        |
+| Aplicar migrations versionadas     | `npm run db:deploy`                                      | Apropriado para CI e ambientes implantados         |
+| Aplicar seed                       | `npm run db:seed`                                        | Cria os dados iniciais                             |
+| Abrir Prisma Studio                | `npm run db:studio`                                      | Interface de inspeção do banco                     |
+| Estado dos jobs                    | `npm run jobs:status`                                    | Inspeciona a fila pg-boss                          |
+| Reprocessar jobs                   | `npm run jobs:redrive`                                   | Reenvia efeitos pendentes conforme a implementação |
+| Build completo                     | `npm run build`                                          | shared, web e API                                  |
 
 Use `Ctrl+C` para encerrar processos em desenvolvimento.
 
