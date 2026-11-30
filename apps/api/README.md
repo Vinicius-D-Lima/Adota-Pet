@@ -1,6 +1,6 @@
 # @adotapet/api
 
-API real do AdotaPet (Express 5 + TypeScript + PostgreSQL/Prisma), no workspace `apps/api`. O banco fica na nuvem (Neon); **não há Docker no projeto**. O pacote `@adotapet/shared` é a fonte única dos schemas Zod usados também por `apps/web`.
+API real do AdotaPet (Express 5 + TypeScript + PostgreSQL/Prisma), no workspace `apps/api`. No fluxo padrão o banco fica na nuvem (Neon); também há um compose opcional com Postgres local para testes (veja “Testando com Docker” no README da raiz). O pacote `@adotapet/shared` é a fonte única dos schemas Zod usados também por `apps/web`.
 
 ## Executar
 

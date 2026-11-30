@@ -38,6 +38,9 @@ Histórico e detalhes: [decisão #26](docs/decisoes.md#26-monorepo-com-npm-works
 │   └── shared/                 # @adotapet/shared — schemas Zod e tipos
 │       └── src/
 ├── scripts/                    # verificações MONO-01, MONO-03, MONO-04 e MONO-06
+├── docker/                     # init do banco e SQL do pgcrypto para o compose
+├── Dockerfile                  # imagem única do monorepo
+├── docker-compose.yml          # Postgres + API + frontend para testar
 ├── docs/
 └── package.json                # workspaces apps/* e packages/*
 ```
@@ -56,6 +59,34 @@ A documentação completa está em [`docs/`](docs/README.md):
 
 - Node.js 22+ e npm
 - PostgreSQL apenas para executar a API real
+- Opcional: Docker com Compose v2, para testar tudo sem configurar banco (ver abaixo)
+
+## Testando com Docker (forma mais fácil)
+
+O compose sobe um PostgreSQL local, aplica as migrations, semeia os dados demo e inicia a API e o frontend. Não é preciso configurar `.env` nem banco na nuvem:
+
+```bash
+docker compose up --build
+```
+
+- Frontend: http://localhost:5173
+- API: http://localhost:3002 (`/health`, Swagger em `/docs`)
+
+Para acompanhar a subida: `docker compose logs -f app`.
+
+Contas de demonstração (senha `Senha@123`): `demo@adotapet.local`, `contato@institutopatinhas.org`, `demo-empty@adotapet.local` e `moderador@adotapet.local`.
+
+O seed só roda quando o banco está vazio, então os dados criados durante o teste sobrevivem a `docker compose down`. Para recomeçar do zero: `docker compose down -v` (apaga o volume do banco) e `docker compose up --build`.
+
+Modo alternativo sem banco, usando apenas o mock-server (frontend em http://localhost:5174):
+
+```bash
+docker compose --profile mock up mock web-mock --build
+```
+
+Para trocar o perfil demo do mock: `MOCK_DEMO_USER_ID=demo-organization MOCK_DEMO_ROLE=VOLUNTEER docker compose --profile mock up mock web-mock`.
+
+Variáveis opcionais do compose (via `.env` na raiz, não versionado, ou prefixando o comando): `JWT_SECRET`, `POSTGRES_PASSWORD`, `CORS_ORIGIN`, `WEB_PORT` e `API_PORT`. O `JWT_SECRET` padrão existe apenas para demonstração.
 
 ## Instalação
 
@@ -186,7 +217,7 @@ Configurações do mock: `MOCK_PORT` (padrão `3001`) e `MOCK_DELAY_MS` (padrão
 | `apps/api/.env.example` | `STORAGE_SIGNED_URL_TTL_SECONDS`                         | `60`                      | Validade da URL assinada de leitura                     |
 | `apps/api/.env.example` | `STORAGE_URL_SECRET`                                     | `JWT_SECRET`              | Segredo HMAC das URLs assinadas                         |
 
-A API valida a configuração na inicialização e não sobe se faltar variável obrigatória. O banco fica na nuvem; **não há Docker**. `GET /health` devolve 503 quando o banco está fora. Veja [`apps/api/README.md`](apps/api/README.md).
+A API valida a configuração na inicialização e não sobe se faltar variável obrigatória. No fluxo padrão o banco fica na nuvem; para testar sem configurar nada, use o compose da seção “Testando com Docker”. `GET /health` devolve 503 quando o banco está fora. Veja [`apps/api/README.md`](apps/api/README.md).
 
 ### Fila de jobs (pg-boss)
 

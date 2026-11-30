@@ -39,7 +39,7 @@ npm run build
 
 O workflow `.github/workflows/ci.yml` roda em **todo pull request** e em **push na `main`**, no Node 22. Ele instala os três workspaces e executa, para **cada workspace**, lint, formatação, tipos, testes e build. Os nomes dos passos carregam os IDs `MONO-01` a `MONO-06`; veja o [catálogo do monorepo](testes/monorepo.md).
 
-Há também o job **Backend — #47 padrões e #48 autenticação**, com lint, typecheck, testes e build da API. Ele usa os secrets `DATABASE_URL` e `TEST_DATABASE_URL`. Parte das suítes dependentes de banco pode ser ignorada quando essas variáveis estão ausentes; portanto, um CI confiável deve configurar um banco exclusivo de testes e tratar a ausência como falha. O projeto não usa Docker no fluxo atual.
+Há também o job **Backend — #47 padrões e #48 autenticação**, com lint, typecheck, testes e build da API. Ele usa os secrets `DATABASE_URL` e `TEST_DATABASE_URL`. Parte das suítes dependentes de banco pode ser ignorada quando essas variáveis estão ausentes; portanto, um CI confiável deve configurar um banco exclusivo de testes e tratar a ausência como falha. O CI não usa contêineres; o `docker-compose.yml` existe apenas como ambiente local de demonstração e não participa das verificações automáticas.
 
 - **Ele só valida. Não há deploy** (nem preview) em lugar nenhum.
 - O workflow não executa auditoria de dependências, SAST, secret scanning, Trivy, ZAP ou Schemathesis; esses controles pertencem ao roadmap de segurança.

@@ -150,6 +150,7 @@ Registro curto das escolhas que moldaram o projeto: o contexto, a decisão e a c
 - **Decisão original:** web, api, banco, storage e e-mail de desenvolvimento (Mailpit) sobem com `docker compose` (#96). O **Hadolint** revisa os Dockerfiles e o **Trivy** varre imagens e configuração; o CI falha em vulnerabilidades **HIGH** e **CRITICAL que já tenham correção disponível**.
 - **Consequência:** vulnerabilidades sem correção não bloqueiam, para não travar o projeto por algo que ninguém consegue resolver. Elas aparecem no relatório.
 - **Revisão (#47):** o Postgres já está na nuvem (Neon), então **não usaremos Docker neste projeto**. O plano de contêineres para banco/storage/e-mail fica suspenso; os testes de API usam um database separado no mesmo servidor gerenciado.
+- **Revisão posterior (ambiente de teste):** voltou a existir um `docker-compose.yml` mínimo, apenas para facilitar a avaliação do projeto — Postgres local + API + frontend, com migrations e seed automáticos. Ele não substitui o Neon no fluxo de desenvolvimento/CI, não inclui storage nem e-mail e não entrou no CI (ver decisão 39).
 
 ## 29. Segurança no pipeline
 
@@ -207,6 +208,12 @@ Registro curto das escolhas que moldaram o projeto: o contexto, a decisão e a c
 - **Contexto:** entrevista e visita domiciliar eram só um JSON `interview` na solicitação, sem controle de horários confirmados, remarcação ou permissões por parte. A FSM (#20) continua lendo esse JSON para autorizar a saída da etapa.
 - **Decisão:** a tabela `Appointment` guarda tipo, horários propostos em ISO UTC, horário confirmado e status (`PROPOSTO`…`REALIZADO`); as rotas novas separam quem propõe/marca realizado (instituição) de quem confirma/pede remarcação (adotante), com `isChatParticipant` para leitura. Ao marcar como realizado, o JSON `interview` é espelhado com `status: REALIZADA` e `completed: true`. Proposta, confirmação e pedido de remarcação entram no outbox na mesma transação; o novo evento `AppointmentRescheduleRequested` notifica os responsáveis.
 - **Consequência:** as rotas antigas `/interview` seguem funcionando e os testes `AGD-01`…`AGD-09` cobrem o fluxo novo sem quebrar a máquina de estados. Os dois testes antigos com IDs `AGD` passaram a usar `AGD-LEGADO-*`.
+
+## 39. Compose opcional para avaliação do projeto
+
+- **Contexto:** para que o professor pudesse testar a aplicação sem criar conta em banco gerenciado nem configurar `.env`, era necessário um ambiente de execução autocontido. A decisão 28 suspendeu o Docker no fluxo de desenvolvimento e testes; esta decisão não a desfaz, apenas cria um caminho alternativo de demonstração.
+- **Decisão:** um `Dockerfile` único gera a imagem do monorepo e o `docker-compose.yml` define um Postgres local (`postgres:16-alpine`, volume nomeado, extensão `pgcrypto` criada na inicialização) e um container `app` com frontend e API. `docker/init-db.mjs` espera o banco, aplica `prisma migrate deploy` e roda `db:seed` somente se a tabela `User` estiver vazia. Há um perfil `mock` opcional que sobe o json-server e o frontend em modo demo sem banco. Nenhuma variável é obrigatória: os padrões do compose são apenas para demonstração e podem ser sobrescritos por um `.env` na raiz.
+- **Consequência:** `docker compose up --build` leva à aplicação em `localhost:5173` e à API em `localhost:3002`, com as mesmas contas do seed usadas no Neon. O banco do compose é independente e pode ser descartado com `docker compose down -v`. O CI continua sem Docker e usando o Postgres gerenciado; storage e SMTP seguem de fora do compose.
 
 ## Decisão pendente: acessibilidade
 

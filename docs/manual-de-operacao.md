@@ -4,24 +4,35 @@ Rotina para manter o AdotaPet em desenvolvimento e diagnóstico. O sistema pode 
 
 ## 1. Comandos principais
 
-| Tarefa                             | Comando                | Observação                                         |
-| ---------------------------------- | ---------------------- | -------------------------------------------------- |
-| Frontend + API real                | `npm run dev:all`      | Vite 5173 e Express 3002                           |
-| Somente frontend                   | `npm run dev`          | Requer API acessível                               |
-| Somente API real                   | `npm run backend`      | Requer `apps/api/.env`                             |
-| Frontend + API simulada            | `npm run dev:mock`     | Demonstração sem banco                             |
-| Somente API simulada               | `npm run mock`         | Porta 3001                                         |
-| Restaurar dados do mock            | `npm run mock:reset`   | Recria `db.json` a partir do seed                  |
-| Gerar Prisma Client                | `npm run db:generate`  | Execute após alterar o schema                      |
-| Criar migration em desenvolvimento | `npm run db:migrate`   | Gera e aplica uma migration                        |
-| Aplicar migrations versionadas     | `npm run db:deploy`    | Apropriado para CI e ambientes implantados         |
-| Aplicar seed                       | `npm run db:seed`      | Cria os dados iniciais                             |
-| Abrir Prisma Studio                | `npm run db:studio`    | Interface de inspeção do banco                     |
-| Estado dos jobs                    | `npm run jobs:status`  | Inspeciona a fila pg-boss                          |
-| Reprocessar jobs                   | `npm run jobs:redrive` | Reenvia efeitos pendentes conforme a implementação |
-| Build completo                     | `npm run build`        | shared, web e API                                  |
+| Tarefa                             | Comando                                                   | Observação                                         |
+| ---------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
+| Subir tudo com Docker              | `docker compose up --build`                               | Postgres + API + frontend, com migrations e seed   |
+| Acompanhar logs do compose         | `docker compose logs -f app`                              | API e frontend no mesmo container                  |
+| Parar o compose (mantém dados)     | `docker compose down`                                     | O volume do banco permanece                        |
+| Resetar o banco do compose         | `docker compose down -v && docker compose up`             | Apaga o volume e reaplica migrations/seed          |
+| Frontend + API real                | `npm run dev:all`                                         | Vite 5173 e Express 3002                           |
+| Somente frontend                   | `npm run dev`                                             | Requer API acessível                               |
+| Somente API real                   | `npm run backend`                                         | Requer `apps/api/.env`                             |
+| Frontend + API simulada            | `npm run dev:mock`                                        | Demonstração sem banco                             |
+| Somente API simulada               | `npm run mock`                                            | Porta 3001                                         |
+| Restaurar dados do mock            | `npm run mock:reset`                                      | Recria `db.json` a partir do seed                  |
+| Mock via Docker (sem banco)        | `docker compose --profile mock up mock web-mock --build`  | Frontend 5174 e mock 3001                          |
+| Gerar Prisma Client                | `npm run db:generate`                                     | Execute após alterar o schema                      |
+| Criar migration em desenvolvimento | `npm run db:migrate`                                      | Gera e aplica uma migration                        |
+| Aplicar migrations versionadas     | `npm run db:deploy`                                       | Apropriado para CI e ambientes implantados         |
+| Aplicar seed                       | `npm run db:seed`                                         | Cria os dados iniciais                             |
+| Abrir Prisma Studio                | `npm run db:studio`                                       | Interface de inspeção do banco                     |
+| Estado dos jobs                    | `npm run jobs:status`                                     | Inspeciona a fila pg-boss                          |
+| Reprocessar jobs                   | `npm run jobs:redrive`                                    | Reenvia efeitos pendentes conforme a implementação |
+| Build completo                     | `npm run build`                                           | shared, web e API                                  |
 
 Use `Ctrl+C` para encerrar processos em desenvolvimento.
+
+### Ambiente Docker (teste rápido)
+
+O `docker-compose.yml` da raiz dispensa a configuração manual de `.env`. Na primeira subida, `docker/init-db.mjs` espera o Postgres, aplica `prisma migrate deploy` e roda o seed; nas subidas seguintes ele mantém os dados já cadastrados. O script `docker/postgres-init.sql` cria a extensão `pgcrypto`, exigida pela migration do pg-boss.
+
+Endereços: frontend <http://localhost:5173>, API <http://localhost:3002>, Swagger <http://localhost:3002/docs>. As contas demo estão listadas no [Manual de instalação](manual-de-instalacao.md#2-testar-com-docker-caminho-mais-simples). Para trocar portas ou segredos, use as variáveis `WEB_PORT`, `API_PORT`, `JWT_SECRET`, `POSTGRES_PASSWORD` e `CORS_ORIGIN` em um `.env` na raiz.
 
 ## 2. Operação da API real
 

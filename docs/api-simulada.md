@@ -37,6 +37,20 @@ Outras opções:
 - `VITE_API_PROXY_TARGET=http://localhost:3001 npm run dev` com `npm run mock` em outro terminal.
 - `VITE_API_URL=http://localhost:3001/api` em `apps/web/.env`, com `npm run mock` e `npm run dev` (o mock expõe rotas com e sem prefixo `/api`). Reinicie o Vite após alterar o `.env`.
 
+### Usar via Docker
+
+O compose também oferece o mock como alternativa sem banco, em um perfil separado:
+
+```bash
+docker compose --profile mock up mock web-mock --build
+```
+
+- frontend: <http://localhost:5174>;
+- mock: <http://localhost:3001>;
+- perfil demo: `MOCK_DEMO_USER_ID` (`demo`, `demo-organization` ou `demo-empty`) e `MOCK_DEMO_ROLE` (`ADMIN`/`VOLUNTEER`), definidos no `.env` da raiz ou prefixando o comando.
+
+Esse perfil não sobe Postgres nem a API real; para o ambiente completo, use `docker compose up --build`.
+
 ### Usar para testes automatizados
 
 - `npm test`: executa os testes de todos os workspaces, incluindo os do mock-server em `apps/web/mock-server/*.test.js` (Vitest, ambiente `node`, supertest).

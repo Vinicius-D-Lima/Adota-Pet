@@ -50,7 +50,7 @@ Implementar o pipeline de segurança previsto nas issues correspondentes:
 - auditoria de dependências de produção e desenvolvimento;
 - análise estática, como CodeQL;
 - detecção de segredos;
-- análise de imagens e infraestrutura quando houver Docker;
+- análise da imagem do compose e da configuração (Hadolint/Trivy), hoje ausente do CI;
 - DAST com OWASP ZAP;
 - testes de contrato com Schemathesis;
 - relatório e política para vulnerabilidades conhecidas.

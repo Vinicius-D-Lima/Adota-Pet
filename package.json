@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "npm run dev -w @adotapet/web",
     "dev:all": "concurrently -n web,api -c cyan,magenta \"npm run dev -w @adotapet/web\" \"npm run dev -w @adotapet/api\"",
+    "start:docker": "concurrently -n web,api -c cyan,magenta \"npm run dev -w @adotapet/web -- --host 0.0.0.0\" \"npm run dev -w @adotapet/api\"",
     "dev:mock": "npm run dev:mock -w @adotapet/web",
     "preview": "npm run preview -w @adotapet/web",
     "mock": "npm run mock -w @adotapet/web",

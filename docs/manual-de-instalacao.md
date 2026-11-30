@@ -12,9 +12,43 @@ Como preparar o AdotaPet em uma máquina nova e executar a aplicação completa 
 | PostgreSQL | instância acessível para API real | string de conexão |
 | Navegador  | Chrome, Edge ou Firefox atual     | página “Sobre”    |
 
-O PostgreSQL pode ser local ou hospedado. O projeto foi preparado para banco na nuvem e não depende de Docker. Para executar somente o mock, PostgreSQL, storage e SMTP não são necessários.
+O PostgreSQL pode ser local ou hospedado. O fluxo padrão usa banco na nuvem e não depende de Docker, mas há um compose opcional (seção 2) que sobe tudo com um Postgres local. Para executar somente o mock, PostgreSQL, storage e SMTP não são necessários.
 
-## 2. Obter o código
+## 2. Testar com Docker (caminho mais simples)
+
+Para uma demonstração sem configurar `.env`, banco na nuvem ou Node na máquina, use o compose da raiz. Ele sobe o Postgres, aplica as migrations, semeia os dados iniciais e inicia a API e o frontend:
+
+```bash
+docker compose up --build
+```
+
+- frontend: <http://localhost:5173>;
+- API: <http://localhost:3002>;
+- saúde: <http://localhost:3002/health>;
+- documentação OpenAPI: <http://localhost:3002/docs>.
+
+Contas de demonstração: `demo@adotapet.local`, `contato@institutopatinhas.org`, `demo-empty@adotapet.local` e `moderador@adotapet.local` (senha `Senha@123`).
+
+O seed é executado apenas quando o banco está vazio; os dados criados durante o teste sobrevivem a `docker compose down`. Para descartar tudo e recomeçar:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
+Modo opcional sem banco, usando o mock-server em vez da API real:
+
+```bash
+docker compose --profile mock up mock web-mock --build
+```
+
+Nesse modo o frontend fica em <http://localhost:5174> e o mock em <http://localhost:3001>; o perfil demo pode ser trocado com `MOCK_DEMO_USER_ID` e `MOCK_DEMO_ROLE`.
+
+Variáveis de ambiente do compose, opcionais: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SECRET`, `CORS_ORIGIN`, `WEB_PORT`, `API_PORT`, `JOBS_ENABLED`, `MOCK_DEMO_USER_ID` e `MOCK_DEMO_ROLE`. Defina-as em um `.env` na raiz (não versionado) ou prefixando o comando. O `JWT_SECRET` padrão serve apenas para demonstração.
+
+As seções abaixo descrevem a instalação tradicional, sem Docker.
+
+## 3. Obter o código
 
 ```bash
 git clone https://github.com/Vinicius-D-Lima/Adota-Pet.git
@@ -24,7 +58,7 @@ git switch dev
 
 Use uma branch própria para alterações. A `dev` é a branch de integração e a `main` recebe versões validadas.
 
-## 3. Instalar as dependências
+## 4. Instalar as dependências
 
 ```bash
 npm ci
@@ -39,7 +73,7 @@ source ~/.nvm/nvm.sh
 nvm use 22
 ```
 
-## 4. Configurar o frontend
+## 5. Configurar o frontend
 
 O frontend usa `/api` por padrão e o Vite encaminha as chamadas para a API configurada.
 
@@ -54,7 +88,7 @@ cp apps/web/.env.example apps/web/.env
 | `MOCK_PORT`             | `3001`           | Porta da API simulada            |
 | `MOCK_DELAY_MS`         | `300`            | Latência artificial do mock      |
 
-## 5. Configurar a API real
+## 6. Configurar a API real
 
 ```bash
 cp apps/api/.env.example apps/api/.env
@@ -96,7 +130,7 @@ COOKIE_SAME_SITE=lax
 
 Volte a usar cookie seguro em ambientes HTTPS.
 
-## 6. Preparar o banco e executar a aplicação completa
+## 7. Preparar o banco e executar a aplicação completa
 
 ```bash
 npm run db:generate
@@ -114,7 +148,7 @@ Endereços:
 
 Durante o desenvolvimento de uma migration nova, use `npm run db:migrate`. Para aplicar migrations existentes, use `npm run db:deploy`. `db:push` não substitui a validação do histórico de migrations.
 
-## 7. Executar o modo de demonstração
+## 8. Executar o modo de demonstração
 
 ```bash
 npm run dev:mock
@@ -133,7 +167,7 @@ npm run mock:reset
 
 O modo mock usa contas de demonstração e não reproduz a autenticação, autorização, transações, jobs, e-mail ou armazenamento da API real.
 
-## 8. Conferir a instalação
+## 9. Conferir a instalação
 
 ### Aplicação real
 
@@ -158,7 +192,7 @@ npm run build
 
 Todos esses comandos devem terminar sem erro antes de uma entrega. Se a suíte falhar, registre e corrija as falhas; não considere apenas o build como validação completa.
 
-## 9. Build e execução da versão compilada
+## 10. Build e execução da versão compilada
 
 ```bash
 npm run build
@@ -174,7 +208,7 @@ As saídas ficam em:
 
 O preview do frontend continua precisando de uma API acessível.
 
-## 10. Publicação
+## 11. Publicação
 
 Uma publicação real precisa de:
 
@@ -188,7 +222,7 @@ Uma publicação real precisa de:
 
 O GitHub Actions atual valida o código, mas não realiza deploy.
 
-## 11. Problemas comuns
+## 12. Problemas comuns
 
 | Sintoma                                           | Causa provável                                 | Solução                                                       |
 | ------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
@@ -203,3 +237,6 @@ O GitHub Actions atual valida o código, mas não realiza deploy.
 | `npm test` pula testes do banco                   | `TEST_DATABASE_URL` ausente                    | configure um banco exclusivo de testes                        |
 | `format:check` acusa pastas locais de ferramentas | arquivos não rastreados entram na varredura    | ajuste o `.gitignore` sem versionar artefatos locais          |
 | `EADDRINUSE`                                      | porta ocupada                                  | encerre a outra instância ou altere a porta                   |
+| `docker: command not found` dentro do WSL         | integração WSL do Docker Desktop desligada     | ative a integração no Docker Desktop e reabra o terminal      |
+| Compose falha em `sha224()` durante as migrations | volume antigo sem a extensão `pgcrypto`        | `docker compose down -v` e suba novamente                     |
+| Porta 5173/3002 conflita com outro processo       | porta já reservada na máquina                  | defina `WEB_PORT`/`API_PORT` no `.env` da raiz                 |
