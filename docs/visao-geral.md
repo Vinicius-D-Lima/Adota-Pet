@@ -49,6 +49,21 @@ A aplicação real usa PostgreSQL, autenticação JWT, refresh token em cookie `
 
 ## Modos de execução
 
+### Docker (demonstração pronta)
+
+Para testar sem configurar banco ou `.env`:
+
+```bash
+docker compose up --build
+```
+
+- Frontend: <http://localhost:5173>
+- API: <http://localhost:3002>
+- Saúde: <http://localhost:3002/health>
+- OpenAPI: <http://localhost:3002/docs>
+
+O compose sobe um Postgres local, aplica migrations e semeia as contas demo. Detalhes no [Manual de instalação](manual-de-instalacao.md#2-testar-com-docker-caminho-mais-simples).
+
 ### Aplicação completa
 
 Requer Node.js 22, PostgreSQL acessível e `apps/api/.env` configurado.

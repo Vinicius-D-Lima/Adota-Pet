@@ -2,24 +2,24 @@
 
 ## Stack
 
-| Camada                 | Tecnologia                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| Interface              | React 18, TypeScript (modo `strict`)                                                 |
-| Build e dev server     | Vite 6 (`apps/web`, com proxy `/api` → API em 3002 ou mock em 3001)                  |
-| Rotas                  | react-router-dom 7                                                                   |
-| Estado do servidor     | TanStack Query v5 (`useQuery`, `useInfiniteQuery`, `useMutation`, devtools em dev)   |
-| Estilos                | Tailwind CSS 4 (plugin `@tailwindcss/vite`, tokens no `@theme`), `tailwind-merge`    |
-| Formulários            | react-hook-form 7 + `@hookform/resolvers` (`zodResolver`)                            |
-| Validação em runtime   | Zod 4                                                                                |
-| Ícones                 | lucide-react                                                                         |
-| API simulada           | json-server 0.17.4 (Express por baixo)                                               |
-| Backend                | Express 5 + TypeScript (`@adotapet/api` em `apps/api/`, CORS restrito, helmet, pino) |
-| Contrato compartilhado | schemas Zod em `@adotapet/shared` (`packages/shared/`)                               |
-| Banco de dados         | PostgreSQL na nuvem (Neon) + Prisma 7 (migrations, database `_test` para testes)     |
-| Testes                 | Vitest 5, Testing Library, jsdom, supertest (API simulada e backend)                 |
-| Qualidade              | ESLint 9 (flat config), Prettier, GitHub Actions                                     |
+| Camada                 | Tecnologia                                                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Interface              | React 18, TypeScript (modo `strict`)                                                                                                |
+| Build e dev server     | Vite 6 (`apps/web`, com proxy `/api` → API em 3002 ou mock em 3001)                                                                 |
+| Rotas                  | react-router-dom 7                                                                                                                  |
+| Estado do servidor     | TanStack Query v5 (`useQuery`, `useInfiniteQuery`, `useMutation`, devtools em dev)                                                  |
+| Estilos                | Tailwind CSS 4 (plugin `@tailwindcss/vite`, tokens no `@theme`), `tailwind-merge`                                                   |
+| Formulários            | react-hook-form 7 + `@hookform/resolvers` (`zodResolver`)                                                                           |
+| Validação em runtime   | Zod 4                                                                                                                               |
+| Ícones                 | lucide-react                                                                                                                        |
+| API simulada           | json-server 0.17.4 (Express por baixo)                                                                                              |
+| Backend                | Express 5 + TypeScript (`@adotapet/api` em `apps/api/`, CORS restrito, helmet, pino)                                                |
+| Contrato compartilhado | schemas Zod em `@adotapet/shared` (`packages/shared/`)                                                                              |
+| Banco de dados         | PostgreSQL na nuvem (Neon) no fluxo padrão; Postgres local no compose opcional; Prisma 7 (migrations, database `_test` para testes) |
+| Testes                 | Vitest 5, Testing Library, jsdom, supertest (API simulada e backend)                                                                |
+| Qualidade              | ESLint 9 (flat config), Prettier, GitHub Actions                                                                                    |
 
-A API segue camadas por módulo: `routes/` (HTTP) → serviços/funções de domínio → `db.ts` (acesso a dados). A infraestrutura é transversal: `config.ts` valida o ambiente antes de abrir a porta, `validate.ts` aplica os schemas compartilhados nas entradas, `http.ts` padroniza saídas de erro, `logger.ts` registra cada requisição com `requestId` e `openapi.ts` gera a documentação das rotas reais. Não há Docker: banco de desenvolvimento e de teste ficam no Neon.
+A API segue camadas por módulo: `routes/` (HTTP) → serviços/funções de domínio → `db.ts` (acesso a dados). A infraestrutura é transversal: `config.ts` valida o ambiente antes de abrir a porta, `validate.ts` aplica os schemas compartilhados nas entradas, `http.ts` padroniza saídas de erro, `logger.ts` registra cada requisição com `requestId` e `openapi.ts` gera a documentação das rotas reais. No desenvolvimento e nos testes o banco fica no Neon; para demonstrações, o `docker-compose.yml` da raiz oferece um ambiente alternativo com Postgres local, migrations e seed automáticos, sem alterar o código da aplicação.
 
 Não há biblioteca de estado global: o estado compartilhado vive no cache do TanStack Query. Os estilos são classes utilitárias do **Tailwind CSS 4**, com os tokens do projeto (cores, fontes e sombra) declarados em `apps/web/src/index.css`. Os formulários (questionário e perfil) usam **react-hook-form** com o mesmo schema Zod do contrato.
 
@@ -28,6 +28,9 @@ Não há biblioteca de estado global: o estado compartilhado vive no cache do Ta
 ```
 .
 ├── .github/workflows/ci.yml       # CI com os IDs MONO-01 a MONO-06
+├── Dockerfile                     # imagem única para web, API e mock
+├── docker-compose.yml             # ambiente de teste: Postgres + API + web
+├── docker/                        # init do banco e extensão pgcrypto
 ├── docs/                          # esta documentação
 ├── scripts/                       # checagens MONO-01, MONO-03, MONO-04, MONO-06
 ├── apps/
@@ -82,6 +85,8 @@ Página ──usa──▶ hook (TanStack Query) ──chama──▶ api (fetch
    │                    └── valida a resposta com @adotapet/shared ◀────┘
    └── lê data / isPending / isError do cache
 ```
+
+No compose de teste, frontend e API rodam no mesmo container, então o proxy `/api` continua apontando para `localhost:3002`; o Postgres é um serviço separado na rede do compose.
 
 1. A **página** nunca chama `fetch`. Ela usa um **hook** (`usePets`, `useFavorites`, `useAdoptionRequests`, `useAdopterProfile`).
 2. O hook chama o cliente `api` (`apps/web/src/lib/api.ts`) e **valida a resposta com um schema de `@adotapet/shared`**. Se o servidor devolver algo fora do contrato, o erro aparece na hora, não como um `undefined` perdido na tela.

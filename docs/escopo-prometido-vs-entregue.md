@@ -44,7 +44,7 @@ Comparação entre o [Plano de Projeto](plano-de-projeto.md) (versão 1.0, de 01
 | RNF-07    | Funcionar **sem backend próprio**          | ⚠️       | Depende de uma API simulada (ver [divergência 1](#1-api-simulada-e-persistência-em-vez-de-dados-locais))                      |
 | RNF-08    | Compatibilidade determinística             | ✅       | Função pura `calculateCompatibility`, com testes de 100%, 86%, 71% e 43%                                                      |
 | RNF-09    | Tipagem das principais entidades           | ✅       | Tipos derivados dos schemas Zod                                                                                               |
-| RNF-10    | Executável no ambiente da equipe           | ✅       | Node 22; `dev:all` executa a aplicação real e `dev:mock` mantém a demonstração sem banco                                      |
+| RNF-10    | Executável no ambiente da equipe           | ✅       | Node 22; `dev:all` executa a aplicação real, `dev:mock` a demonstração sem banco e `docker compose up` sobe tudo prontinho    |
 
 ## 3. Divergências e justificativas
 
@@ -54,7 +54,7 @@ Comparação entre o [Plano de Projeto](plano-de-projeto.md) (versão 1.0, de 01
 - **Entregue:** o frontend consome uma API REST simulada (json-server) em `apps/web/mock-server/`, com validação, códigos de erro e persistência em `db.json`.
 - **Por quê:** o desenvolvimento do frontend foi organizado em issues que já separavam frontend e backend (épicos #45 a #51). Para que o backend real entre depois **sem reescrever o frontend**, o contrato foi fixado cedo: o frontend só conhece a `VITE_API_URL`. O mock também permitiu testar regras de servidor (400, 404, 409, 422) e um **teste de contrato** que pegou um bug real.
 - **Efeito na entrega inicial:** naquela fase ainda não havia backend próprio, autenticação ou banco de produção. O usuário era um **demo fixo** e os dados sobreviviam a recarregamentos no arquivo do mock.
-- **Custo:** para publicar um link é preciso hospedar o mock à parte (ver [Manual de instalação → Publicação](manual-de-instalacao.md#8-publicação)).
+- **Custo:** para publicar um link é preciso hospedar o mock à parte (ver [Manual de instalação → Publicação](manual-de-instalacao.md#11-publicação)).
 - **Situação atual:** o monorepo inclui o backend real em `apps/api/`, contratos em `packages/shared/`, PostgreSQL/Prisma e autenticação JWT. O mock permanece como referência e para demos sem banco.
 
 ### 2. Sete critérios de compatibilidade em vez de seis

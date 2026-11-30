@@ -2,7 +2,7 @@
 
 Esta pasta descreve o produto, a arquitetura, a operação, os testes e a evolução do AdotaPet.
 
-> **Estado atual:** o repositório é um monorepo npm workspaces formado por `@adotapet/web` (`apps/web`), `@adotapet/api` (`apps/api`) e `@adotapet/shared` (`packages/shared`). A aplicação completa usa React, Express, PostgreSQL, Prisma e autenticação JWT. O json-server continua disponível apenas como modo de demonstração e desenvolvimento sem banco. Documentos como o plano, as decisões e o histórico registram fases anteriores e não devem ser interpretados como fotografia do código atual.
+> **Estado atual:** o repositório é um monorepo npm workspaces formado por `@adotapet/web` (`apps/web`), `@adotapet/api` (`apps/api`) e `@adotapet/shared` (`packages/shared`). A aplicação completa usa React, Express, PostgreSQL, Prisma e autenticação JWT. O json-server continua disponível apenas como modo de demonstração e desenvolvimento sem banco. Há também um `docker-compose.yml` opcional que sobe Postgres local, API e frontend para testar sem configurar credenciais. Documentos como o plano, as decisões e o histórico registram fases anteriores e não devem ser interpretados como fotografia do código atual.
 
 ## Índice
 
@@ -21,7 +21,7 @@ Esta pasta descreve o produto, a arquitetura, a operação, os testes e a evolu�
 | [Decisões técnicas](decisoes.md)                               | Registro cronológico das decisões e das soluções que as substituíram                     |
 | [Histórico](historico.md)                                      | Linha do tempo de PRs e issues                                                           |
 | [Roadmap e pendências](roadmap.md)                             | Trabalho ainda necessário e limitações conhecidas                                        |
-| [Manual de instalação](manual-de-instalacao.md)                | Preparação do ambiente, banco, execução, build e problemas comuns                        |
+| [Manual de instalação](manual-de-instalacao.md)                | Docker, preparação do ambiente, banco, execução, build e problemas comuns                |
 | [Manual de operação](manual-de-operacao.md)                    | Rotina da aplicação real e do modo mock, migrations, jobs, storage, e-mail e diagnóstico |
 | [Manual do usuário](manual-do-usuario.md)                      | Uso por adotantes, responsáveis, organizações e moderadores                              |
 | [Plano de Projeto](plano-de-projeto.md)                        | Plano v1.0 entregue pela equipe; documento histórico                                     |
@@ -30,8 +30,9 @@ Esta pasta descreve o produto, a arquitetura, a operação, os testes e a evolu�
 
 ## Comece por aqui
 
-- **Quero rodar a aplicação completa:** [Manual de instalação](manual-de-instalacao.md#6-executar-a-aplicação-completa).
-- **Quero rodar sem banco:** [Manual de instalação](manual-de-instalacao.md#7-executar-o-modo-de-demonstração).
+- **Quero testar sem configurar nada:** [Manual de instalação → Docker](manual-de-instalacao.md#2-testar-com-docker-caminho-mais-simples).
+- **Quero rodar a aplicação completa:** [Manual de instalação](manual-de-instalacao.md#7-preparar-o-banco-e-executar-a-aplicação-completa).
+- **Quero rodar sem banco:** [Manual de instalação](manual-de-instalacao.md#8-executar-o-modo-de-demonstração).
 - **Quero usar o sistema:** [Manual do usuário](manual-do-usuario.md).
 - **Quero entender o código:** [Arquitetura](arquitetura.md).
 - **Quero entender uma regra de negócio:** [Funcionalidades](funcionalidades.md).
