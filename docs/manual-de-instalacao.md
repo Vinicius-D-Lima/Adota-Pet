@@ -1,92 +1,147 @@
 # Manual de instalação
 
-Como colocar o AdotaPet para rodar em uma máquina nova, do zero até a primeira tela.
+Como preparar o AdotaPet em uma máquina nova e executar a aplicação completa ou o modo de demonstração.
 
 ## 1. Pré-requisitos
 
-| Item    | Versão                            | Como conferir    |
-| ------- | --------------------------------- | ---------------- |
-| Node.js | 22.12 ou superior (o CI usa a 22) | `node --version` |
-| npm     | 10 ou superior                    | `npm --version`  |
-| Git     | qualquer versão recente           | `git --version`  |
-| Browser | Chrome, Edge ou Firefox           | versão atual     |
+| Item       | Requisito                         | Como conferir     |
+| ---------- | --------------------------------- | ----------------- |
+| Node.js    | 22.12 ou superior                 | `node --version`  |
+| npm        | 10 ou superior                    | `npm --version`   |
+| Git        | versão recente                    | `git --version`   |
+| PostgreSQL | instância acessível para API real | string de conexão |
+| Navegador  | Chrome, Edge ou Firefox atual     | página “Sobre”    |
 
-Para o dia a dia com `npm run dev:mock` não é preciso instalar banco: a API simulada (json-server) sobe junto com o frontend. Para usar a API real, instale e configure PostgreSQL (ver item 4).
+O PostgreSQL pode ser local ou hospedado. O projeto foi preparado para banco na nuvem e não depende de Docker. Para executar somente o mock, PostgreSQL, storage e SMTP não são necessários.
 
 ## 2. Obter o código
 
 ```bash
 git clone https://github.com/Vinicius-D-Lima/Adota-Pet.git
 cd Adota-Pet
-git checkout dev      # branch de integração; a main recebe da dev
+git switch dev
 ```
+
+Use uma branch própria para alterações. A `dev` é a branch de integração e a `main` recebe versões validadas.
 
 ## 3. Instalar as dependências
 
 ```bash
-npm ci        # instala exatamente o que está no package-lock.json (recomendado)
-# ou
-npm install   # atualiza o lock se necessário
+npm ci
 ```
 
-O `npm ci` instala os três workspaces (`apps/web`, `apps/api` e `packages/shared`). As principais dependências são React 18, Vite 6, TypeScript, **Tailwind CSS 4**, **react-hook-form** + Zod (em `@adotapet/shared`), TanStack Query, Express/Prisma e json-server. O detalhe está em [Arquitetura](arquitetura.md#stack).
+`npm ci` usa exatamente o `package-lock.json` e instala os workspaces `apps/web`, `apps/api` e `packages/shared`. Use `npm install` somente quando realmente precisar alterar dependências ou atualizar o lockfile.
 
-## 4. Configurar o ambiente
+Se o comando chamar o npm do Windows dentro do WSL, ative primeiro o Node instalado no Linux:
 
-Copie os exemplos (o do web é opcional no modo mock, porque o padrão já é `/api`):
+```bash
+source ~/.nvm/nvm.sh
+nvm use 22
+```
+
+## 4. Configurar o frontend
+
+O frontend usa `/api` por padrão e o Vite encaminha as chamadas para a API configurada.
 
 ```bash
 cp apps/web/.env.example apps/web/.env
-cp apps/api/.env.example apps/api/.env   # somente para a API real
 ```
 
-| Variável                | Padrão                  | Onde         | Descrição                                                        |
-| ----------------------- | ----------------------- | ------------ | ---------------------------------------------------------------- |
-| `VITE_API_URL`          | `/api`                  | Frontend     | URL base da API. Troque para usar outra API                      |
-| `VITE_API_PROXY_TARGET` | `localhost:3002`        | Frontend     | Destino do proxy; `dev:mock` ajusta para `localhost:3001`        |
-| `MOCK_PORT`             | `3001`                  | API simulada | Porta do json-server                                             |
-| `MOCK_DELAY_MS`         | `300`                   | API simulada | Latência simulada, em milissegundos                              |
-| `DATABASE_URL`          | —                       | API real     | String de conexão do Postgres na nuvem (obrigatória)             |
-| `TEST_DATABASE_URL`     | sufixo `_test`          | API real     | Banco de teste separado; nunca aponta os testes ao principal     |
-| `PORT`                  | `3002`                  | API real     | Porta do Express                                                 |
-| `CORS_ORIGIN`           | `http://localhost:5173` | API real     | Origens liberadas pelo CORS, separadas por vírgula               |
-| `RATE_LIMIT_MAX`        | `100`                   | API real     | Requisições permitidas por janela                                |
-| `RATE_LIMIT_WINDOW_MS`  | `60000`                 | API real     | Janela do rate limit, em ms                                      |
-| `BODY_LIMIT`            | `100kb`                 | API real     | Limite do corpo JSON                                             |
-| `LOG_LEVEL`             | `info`                  | API real     | Nível dos logs estruturados                                      |
-| `JWT_SECRET`            | —                       | API real     | Chave de assinatura dos JWTs, mínimo 32 caracteres (obrigatória) |
-| `JWT_ACCESS_TTL`        | `15m`                   | API real     | Validade do access token                                         |
-| `JWT_REFRESH_TTL_DAYS`  | `7`                     | API real     | Validade do refresh token em dias                                |
-| `LOGIN_RATE_LIMIT_MAX`  | `5`                     | API real     | Tentativas de login por IP + e-mail antes do 429                 |
-| `COOKIE_SECURE`         | `true`                  | API real     | Flag `Secure` do cookie de refresh                               |
+| Variável                | Padrão           | Descrição                        |
+| ----------------------- | ---------------- | -------------------------------- |
+| `VITE_API_URL`          | `/api`           | URL base usada pelo cliente HTTP |
+| `VITE_API_PROXY_TARGET` | `localhost:3002` | Destino do proxy no modo real    |
+| `MOCK_PORT`             | `3001`           | Porta da API simulada            |
+| `MOCK_DELAY_MS`         | `300`            | Latência artificial do mock      |
 
-O banco é gerenciado na nuvem (Neon), sem Docker. A API valida as variáveis na inicialização: se `DATABASE_URL` ou `JWT_SECRET` estiverem ausentes, ela encerra com uma mensagem que cita a variável. A URL de testes é derivada da principal por padrão (`.../adotapet` → `.../adotapet_test`) e o setup do Vitest cria e migra esse database separado.
+## 5. Configurar a API real
 
-## 5. Subir o projeto
+```bash
+cp apps/api/.env.example apps/api/.env
+```
+
+Preencha pelo menos:
+
+```dotenv
+DATABASE_URL="postgresql://usuario:senha@host:5432/adotapet?sslmode=verify-full"
+JWT_SECRET="uma-chave-aleatoria-com-pelo-menos-32-caracteres"
+CORS_ORIGIN=http://localhost:5173
+```
+
+Nunca versione `apps/api/.env`. Use o `.env.example` somente como modelo e mantenha credenciais diferentes para desenvolvimento, teste e produção.
+
+### Variáveis principais
+
+| Grupo        | Variáveis                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| Servidor     | `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `BODY_LIMIT`, `LOG_LEVEL`                                |
+| Banco        | `DATABASE_URL`, `TEST_DATABASE_URL`                                                         |
+| Autenticação | `JWT_SECRET`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL_DAYS`, `REFRESH_COOKIE_NAME`               |
+| Cookie       | `COOKIE_SECURE`, `COOKIE_SAME_SITE`                                                         |
+| Rate limit   | `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS`, `LOGIN_RATE_LIMIT_MAX`, `CHAT_RATE_LIMIT_MAX`     |
+| Jobs         | `JOBS_ENABLED`, `PG_BOSS_SCHEMA`, `JOBS_SHUTDOWN_TIMEOUT_MS`                                |
+| Arquivos     | `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, credenciais e tempo da URL assinada |
+| E-mail       | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`          |
+
+Consulte os comentários de `apps/api/.env.example` para valores, comportamento opcional e recomendações.
+
+### Cookie em desenvolvimento
+
+Em HTTP local, `COOKIE_SECURE=true` impede o navegador de enviar o cookie. Para desenvolvimento exclusivamente local, use:
+
+```dotenv
+COOKIE_SECURE=false
+COOKIE_SAME_SITE=lax
+```
+
+Volte a usar cookie seguro em ambientes HTTPS.
+
+## 6. Preparar o banco e executar a aplicação completa
+
+```bash
+npm run db:generate
+npm run db:deploy
+npm run db:seed
+npm run dev:all
+```
+
+Endereços:
+
+- frontend: <http://localhost:5173>;
+- API: <http://localhost:3002>;
+- saúde: <http://localhost:3002/health>;
+- documentação OpenAPI: <http://localhost:3002/docs>.
+
+Durante o desenvolvimento de uma migration nova, use `npm run db:migrate`. Para aplicar migrations existentes, use `npm run db:deploy`. `db:push` não substitui a validação do histórico de migrations.
+
+## 7. Executar o modo de demonstração
 
 ```bash
 npm run dev:mock
 ```
 
-- Frontend: <http://localhost:5173>
-- API simulada: <http://localhost:3001> (`dev:mock` aponta o proxy `/api` para ela, então não há CORS)
+Endereços:
 
-Na primeira execução o servidor cria `apps/web/mock-server/db.json` a partir de `apps/web/mock-server/db.seed.json`. Esse arquivo guarda favoritos, perfil e solicitações entre reinícios e **não vai para o git**.
+- frontend: <http://localhost:5173>;
+- API simulada: <http://localhost:3001>.
 
-### Rodando no GitHub Codespaces
+Na primeira execução, o mock cria `apps/web/mock-server/db.json` a partir do seed. Para restaurar os dados:
 
-O Codespace entrega o site por um endereço próprio (`https://<nome>-5173.app.github.dev`), e o Vite só aceitava `localhost`. Por isso o `apps/web/vite.config.ts` libera `*.app.github.dev`, e não é preciso configurar nada.
+```bash
+npm run mock:reset
+```
 
-1. Confira o Node: `node --version`. Os testes (Vitest 5) exigem **22.12 ou superior**, e o Codespace padrão costuma vir com a 20. Se for menor, rode `nvm install 22 && nvm use 22`.
-2. `npm ci` e `npm run dev:mock`, escolhendo o perfil quando ele perguntar.
-3. Abra a porta **5173** na aba "Portas". A 3001 (API simulada) não precisa ser aberta, porque o Vite fala com ela por dentro do Codespace.
-4. Se a página mostrar `Blocked request. This host is not allowed`, o endereço não é `*.app.github.dev` (por exemplo, outro serviço de nuvem). Libere-o em `server.allowedHosts` no `apps/web/vite.config.ts`, ou exporte `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=.dominio.com` antes de subir.
+O modo mock usa contas de demonstração e não reproduz a autenticação, autorização, transações, jobs, e-mail ou armazenamento da API real.
 
-## 6. Conferir a instalação
+## 8. Conferir a instalação
 
-1. Abra <http://localhost:5173>: a página inicial deve mostrar os pets mais recentes.
-2. Abra <http://localhost:3001/pets>: deve devolver `{ "data": [...], "total": 12 }`.
-3. Rode a bateria completa (mesma ordem do CI):
+### Aplicação real
+
+1. `GET http://localhost:3002/health` deve responder 200 e informar que o banco está disponível.
+2. `http://localhost:3002/docs` deve abrir a interface OpenAPI.
+3. `http://localhost:5173` deve carregar a página inicial e permitir cadastro ou login.
+
+### Qualidade
 
 ```bash
 npm run check:workspaces
@@ -101,34 +156,50 @@ npm test
 npm run build
 ```
 
-## 7. Build de produção
+Todos esses comandos devem terminar sem erro antes de uma entrega. Se a suíte falhar, registre e corrija as falhas; não considere apenas o build como validação completa.
+
+## 9. Build e execução da versão compilada
 
 ```bash
-npm run build            # shared → web → api; saídas em packages/shared/dist, apps/web/dist e apps/api/dist
-npm run preview          # preview do Vite em http://localhost:4173
+npm run build
+npm run start -w @adotapet/api
+npm run preview
 ```
 
-O `preview` também precisa da API simulada (`npm run mock` em outro terminal) ou da API real.
+As saídas ficam em:
 
-## 8. Publicação
+- `packages/shared/dist`;
+- `apps/web/dist`;
+- `apps/api/dist`.
 
-O json-server é um processo Node, e hospedagens estáticas (Vercel, Netlify, GitHub Pages) **não o executam**. Para publicar um link:
+O preview do frontend continua precisando de uma API acessível.
 
-1. Hospede a API simulada à parte (Render, Railway ou similar), com `npm run mock`.
-2. Gere o frontend com `VITE_API_URL=https://sua-api.exemplo.com npm run build`.
-3. Publique a pasta `apps/web/dist/` na hospedagem estática.
+## 10. Publicação
 
-O CI **não faz deploy**: ele só valida (ver [Qualidade, testes e CI](qualidade-e-ci.md)).
+Uma publicação real precisa de:
 
-## 9. Problemas comuns
+1. PostgreSQL separado por ambiente;
+2. API Express executada como processo Node;
+3. frontend estático com `VITE_API_URL` ou proxy apontando para a API;
+4. HTTPS, CORS e cookies configurados para os domínios reais;
+5. storage compatível com S3 quando uploads forem utilizados;
+6. SMTP quando o envio de e-mail for habilitado;
+7. execução de `npm run db:deploy` antes da nova versão da API.
 
-| Sintoma                                                      | Causa provável                                    | O que fazer                                                                 |
-| ------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------- |
-| Página com `Blocked request. This host is not allowed` (403) | O Vite recusa endereços que não sejam `localhost` | No Codespaces já vem liberado; em outro ambiente, ver a seção do Codespaces |
-| `EADDRINUSE` na porta 3001 ou 5173                           | Outra instância rodando                           | Encerre a outra instância ou use `MOCK_PORT=3101 npm run dev:mock`          |
-| Telas em "Carregando…" para sempre                           | API simulada fora do ar                           | Rode `npm run dev:mock` (ou `npm run mock` em outro terminal)               |
-| Perfil "incompleto" e erro 422 ao enviar solicitação         | `db.json` de uma versão antiga                    | `npm run mock:reset`                                                        |
-| Dados estranhos depois de testar bastante                    | Estado acumulado em `db.json`                     | `npm run mock:reset`                                                        |
-| `Unsupported engine` / erros de sintaxe no `npm ci`          | Node abaixo da versão 22                          | Instale o Node 22 (por exemplo com nvm: `nvm install 22`)                   |
-| Estilos sumiram ou classes do Tailwind não aplicam           | Dependências desatualizadas depois de `pull`      | `npm ci` e reinicie o `npm run dev`                                         |
-| Imagens dos pets não aparecem                                | Sem internet (as fotos são URLs externas)         | Conecte-se à internet; o resto do app funciona sem as fotos                 |
+O GitHub Actions atual valida o código, mas não realiza deploy.
+
+## 11. Problemas comuns
+
+| Sintoma                                           | Causa provável                                 | Solução                                                       |
+| ------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
+| `vite` ou `prisma: not found`                     | dependências ausentes                          | execute `npm ci`                                              |
+| npm abre `C:\Windows\package.json` dentro do WSL  | npm do Windows foi selecionado                 | ative o nvm do WSL e use Node 22                              |
+| API informa que `JWT_SECRET` é obrigatório        | `.env` ausente ou incompleto                   | copie `.env.example` e configure uma chave com 32+ caracteres |
+| API informa que `DATABASE_URL` é obrigatória      | banco não configurado                          | configure a URL do PostgreSQL                                 |
+| Proxy retorna `ECONNREFUSED 127.0.0.1:3002`       | API real não iniciou                           | confira o erro no terminal da API                             |
+| Login funciona, mas a sessão não restaura em HTTP | cookie marcado como `Secure`                   | use `COOKIE_SECURE=false` somente no ambiente local           |
+| `/health` responde 503                            | banco indisponível                             | valide URL, rede, SSL e migrations                            |
+| Imagens não aparecem                              | URL externa indisponível ou storage sem config | verifique rede e variáveis `STORAGE_*`                        |
+| `npm test` pula testes do banco                   | `TEST_DATABASE_URL` ausente                    | configure um banco exclusivo de testes                        |
+| `format:check` acusa pastas locais de ferramentas | arquivos não rastreados entram na varredura    | ajuste o `.gitignore` sem versionar artefatos locais          |
+| `EADDRINUSE`                                      | porta ocupada                                  | encerre a outra instância ou altere a porta                   |

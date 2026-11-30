@@ -39,9 +39,11 @@ npm run build
 
 O workflow `.github/workflows/ci.yml` roda em **todo pull request** e em **push na `main`**, no Node 22. Ele instala os três workspaces e executa, para **cada workspace**, lint, formatação, tipos, testes e build. Os nomes dos passos carregam os IDs `MONO-01` a `MONO-06`; veja o [catálogo do monorepo](testes/monorepo.md).
 
-Há também o job **Backend — #47 padrões e #48 autenticação**, com lint, typecheck, testes e build da API. Ele usa os secrets `DATABASE_URL` (admin) e `TEST_DATABASE_URL` (database terminando em `_test`). Sem eles, `INF-11`, `INF-12` e os 16 testes `AUTH-*` são ignorados com aviso e os outros 13 testes da API continuam valendo; configure os secrets para que a integração com o banco e a autenticação também rodem no CI. O projeto não usa Docker.
+Há também o job **Backend — #47 padrões e #48 autenticação**, com lint, typecheck, testes e build da API. Ele usa os secrets `DATABASE_URL` e `TEST_DATABASE_URL`. Parte das suítes dependentes de banco pode ser ignorada quando essas variáveis estão ausentes; portanto, um CI confiável deve configurar um banco exclusivo de testes e tratar a ausência como falha. O projeto não usa Docker no fluxo atual.
 
 - **Ele só valida. Não há deploy** (nem preview) em lugar nenhum.
+- O workflow não executa auditoria de dependências, SAST, secret scanning, Trivy, ZAP ou Schemathesis; esses controles pertencem ao roadmap de segurança.
+- Não há limite mínimo de cobertura configurado.
 - Em pull requests, o GitHub executa o workflow sobre o **resultado da mescla com a branch de destino**. Por isso um PR pode passar sozinho e quebrar depois de outro entrar, e por isso vale atualizar o PR com a `dev` e esperar o CI antes de mesclar.
 - Em PR com conflito, o workflow não roda até o conflito ser resolvido.
 
@@ -62,7 +64,7 @@ Modo `strict`, com `noUnusedLocals`, `noUnusedParameters` e `noFallthroughCasesI
 ## Testes
 
 - **Ferramentas:** Vitest 5, Testing Library (`@testing-library/react`, `jest-dom`, `user-event`), jsdom e supertest.
-- **Execução:** `npm test` delega para `vitest run` de cada workspace; a suíte atual passeia por web (jsdom + mock-server), api (node + supertest) e shared (schemas).
+- **Execução:** `npm test` delega para `vitest run` de cada workspace; a suíte percorre web (jsdom + mock-server), API (node + supertest) e shared (schemas).
 - **Onde ficam:** ao lado do código (`Componente.test.tsx`), mais `apps/web/src/test/` para utilitários, `apps/web/mock-server/*.test.js` para a API simulada, `apps/api/src/*.test.ts` para a API real e `packages/shared/src/*.test.ts` para os schemas.
 
 ### Estratégia
@@ -76,9 +78,14 @@ Modo `strict`, com `noUnusedLocals`, `noUnusedParameters` e `noFallthroughCasesI
 | Cliente HTTP            | Montagem de URL, listas em `query`, erros e `204`                                                                                         |
 | API simulada            | Regras de negócio e todos os códigos de erro                                                                                              |
 | **Contrato**            | Respostas reais do mock contra os schemas Zod de `@adotapet/shared`                                                                       |
-| **API real (infra)**    | `INF-01` a `INF-12`: config, erros, CORS, helmet, rate limit, body, logs, health, OpenAPI, injeção e integração com banco de teste        |
+| **API real**            | Infraestrutura, autenticação, perfis, pets, organizações, solicitações, adoções, denúncias, prontuário, storage, jobs e demais módulos    |
+| **Segurança**           | JWT, BOLA/IDOR, RBAC, mass assignment, injeção, XSS, exposição de dados, uploads, rate limit e concorrência                               |
 
-Os testes da API gravam em um database separado do Postgres na nuvem, criado pelo `globalSetup` do Vitest e limpo entre os testes; veja [infra-api.md](testes/infra-api.md).
+Os testes da API gravam em um database separado do Postgres, preparado pelo `globalSetup` do Vitest e limpo entre os testes; veja [infra-api.md](testes/infra-api.md). A sequência de migrations deve ser validada desde um banco vazio. O fallback para `prisma db push` não deve ser aceito como prova de que as migrations estão corretas.
+
+### Estado da suíte
+
+A documentação descreve o que deve ser executado, não garante que a branch esteja verde. Sempre registre o resultado do commit analisado. Na revisão documental mais recente, build e typecheck passaram, mas a execução completa ainda continha falhas em testes de API e frontend; essas falhas precisam ser classificadas e corrigidas antes de uma entrega.
 
 ### Utilitários de teste (`apps/web/src/test`)
 
@@ -112,7 +119,7 @@ feat/…  fix/…  docs/…     ← uma branch por tarefa (normalmente uma issue
 
 ## Como investigar um problema
 
-1. Reproduza no navegador com `npm run dev:mock` (e `npm run mock:reset` se os dados estiverem estranhos).
+1. Reproduza na aplicação real com `npm run dev:all`. Use `dev:mock` somente quando o problema for específico do contrato ou dos dados de demonstração.
 2. Confira a aba Network: o contrato da resposta bate com o schema Zod?
 3. Escreva um teste que falha, corrija e confirme que ele passa.
 4. Rode a bateria completa da seção "Verificações locais".

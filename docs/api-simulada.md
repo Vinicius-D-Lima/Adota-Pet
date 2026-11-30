@@ -214,14 +214,18 @@ Exclusivas de contas com o papel `GUARDIAN` (instituição ou protetor). Qualque
 
 `GET /me/received-requests` aceita `?stage=` (`all`, `new`, `interview`, `interview-done`, `approved`, `closed`) e `?petId=`. A resposta é `{ data, total, counters, pets }`: `counters` contém a contagem por etapa **depois** do filtro de pet e `pets` é o catálogo da instituição para o seletor. O detalhe devolve `matching` com o score de 7 critérios calculado no backend.
 
-No backend real, o papel vem de `User.organizationRole` (`ADMIN`/`VOLUNTEER`, padrão `ADMIN`), gravado pela migration `organization_role`. As permissões são aplicadas no servidor em todas as rotas acima: um voluntário recebe **403** ao tentar aprovar, mesmo enviando `X-Demo-Role: ADMIN`. No mock (sem JWT), o cabeçalho abaixo continua simulando o papel:
+No backend real, o papel vem do `Membership` entre usuário e organização. As permissões são avaliadas no servidor para a organização selecionada: um membro sem permissão recebe **403** ao tentar aprovar, e cabeçalhos `X-Demo-*` não concedem acesso na API real. No mock (sem JWT), o cabeçalho abaixo continua simulando o papel:
 
 ```json
 {
   "role": "ADMIN",
   "canApprove": true,
   "permissions": ["requests:view", "requests:review", "requests:approve", "requests:reject"],
-  "organization": { "id": "demo-organization", "name": "Instituto Patinhas", "initials": "IP" }
+  "organization": {
+    "id": "demo-organization",
+    "name": "Instituto Patinhas",
+    "initials": "IP"
+  }
 }
 ```
 
@@ -271,7 +275,7 @@ Os testes do frontend rodam em `jsdom` e normalmente usam mocks da camada HTTP; 
 
 ## Limitações conhecidas
 
-- Um único usuário base, sem autenticação real. O papel dentro da organização é simulado por `X-Demo-Role` (`ADMIN` ou `VOLUNTEER`), sem cadastro de vínculos entre pessoas e organizações.
+- Três contas de demonstração no seed, sem autenticação real. O script de `dev:mock` seleciona o perfil e envia `X-Demo-User-Id`; o papel dentro da organização é simulado por `X-Demo-Role` (`ADMIN` ou `VOLUNTEER`), sem reproduzir toda a segurança dos vínculos reais.
 - O adotante só cria e cancela. A instituição conduz a análise, propõe horários, marca a entrevista como realizada, recusa com motivo obrigatório e — só com papel `ADMIN` — aprova. A pessoa adotante ainda não escolhe o horário da entrevista nem recebe notificações reais de agendamento. As quatro solicitações do seed mostram cada status desde o primeiro uso.
 - Sem upload de fotos: os pets usam URLs externas.
 - Sem concorrência real: é um arquivo JSON e um processo.

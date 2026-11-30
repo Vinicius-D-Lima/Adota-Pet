@@ -63,7 +63,7 @@ Não há biblioteca de estado global: o estado compartilhado vive no cache do Ta
 │           ├── http.ts            # erro padrão { statusCode, error, message, details? }
 │           ├── openapi.ts         # /docs e /docs/openapi.json
 │           ├── routes/            # routers sob /api e /health
-│           ├── context.ts         # usuário de demonstração via cabeçalhos
+│           ├── context.ts         # resolução do usuário e compatibilidade transitória com o mock
 │           ├── db.ts              # cliente Prisma (adapter pg)
 │           ├── server.ts          # valida config, listen (PORT, padrão 3002)
 │           └── infra.test.ts      # testes INF-01 a INF-12 (supertest)
@@ -93,7 +93,7 @@ Página ──usa──▶ hook (TanStack Query) ──chama──▶ api (fetch
 - Métodos `get`, `post`, `put`, `patch` e `delete`, tipados.
 - Base da URL em `VITE_API_URL` (padrão `/api`).
 - `query` aceita listas e as serializa como parâmetro repetido (`size=Pequeno&size=Médio`).
-- Corpo JSON ou `FormData` (multipart, para uploads futuros); resposta `204` devolve `undefined`.
+- Corpo JSON ou `FormData` (multipart, usado por storage, check-ins, denúncias e prontuário); resposta `204` devolve `undefined`.
 - Suporta `AbortSignal`, e o cancelamento não vira erro de API.
 
 ### Erros (`apps/web/src/lib/ApiError.ts`)
@@ -114,23 +114,37 @@ Formato de erro do servidor: `{ statusCode, error, message, details }`.
 
 ### Chaves de cache
 
-| Hook                  | Chaves                                                 |
-| --------------------- | ------------------------------------------------------ |
-| `usePets`, `usePet`   | `['pets', filtros]`, `['pet', id]`                     |
-| `useFavorites`        | `['favorites', 'ids']`, `['favorites', 'pets']`        |
-| `useAdoptionRequests` | `['adoption-requests', 'list']`, `[..., 'detail', id]` |
-| `useAdopterProfile`   | `['adopter-profile']`                                  |
+| Domínio                   | Exemplos de chaves                                                 |
+| ------------------------- | ------------------------------------------------------------------ |
+| Pets                      | `['pets', filtros]`, `['pet', id]`                                 |
+| Favoritos                 | `['favorites', 'ids']`, `['favorites', 'pets']`                    |
+| Solicitações              | `['adoption-requests', 'list']`, `[..., 'detail', id]`             |
+| Perfis                    | `['adopter-profile']`, perfil do responsável                       |
+| Organizações e permissões | `['me', 'organizations']`, `['me', 'permissions', organizationId]` |
+| Adoções e check-ins       | listas e detalhes por usuário ou organização                       |
+| Prontuário                | pet, prontuário público e visão completa autorizada                |
+| Denúncias                 | denúncias do usuário e filas de moderação                          |
+| Notificações              | lista, contagem de não lidas e preferências                        |
+| Buscas salvas             | lista e mutações dos filtros da conta                              |
+
+As chaves completas ficam nos hooks correspondentes. Mutações devem invalidar o menor conjunto que represente o dado alterado e sempre incluir o contexto da organização quando houver isolamento por tenant.
 
 ## Schemas e tipos (`packages/shared`)
 
 Os schemas Zod são a **fonte única** do contrato de dados. Eles vivem em `@adotapet/shared`, são exportados por `packages/shared/src/index.ts` e são importados por `apps/web` e `apps/api`. Os tipos TypeScript (`Pet`, `Profile`, `QuestionnaireAnswers`, `AdoptionRequest`...) são derivados deles e reexportados ao frontend por `apps/web/src/types.ts`.
 
-| Schema                | Papel                                                                                    |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `petSchema`           | Pet completo, e a resposta paginada `{ data, total }`                                    |
-| `profileSchema`       | Perfil do adotante, com todas as regras de validação (CPF, idade, e-mail...)             |
-| `questionnaireSchema` | Respostas do questionário                                                                |
-| `requestSchema`       | Solicitação; o pet embutido **não** traz `distance` nem `distanceKm` (só vêm de `/pets`) |
+| Grupo                        | Responsabilidade                                      |
+| ---------------------------- | ----------------------------------------------------- |
+| Pets                         | cadastro, apresentação, paginação e filtros           |
+| Perfis                       | adotante, responsável e criação de conta              |
+| Autenticação                 | cadastro, login e respostas de sessão                 |
+| Solicitações e chat          | questionário, estados, mensagens, entrevista e recusa |
+| Organizações                 | organização, membro, convite, papel e permissões      |
+| Adoção e check-ins           | adoção, acompanhamento e arquivos pós-adoção          |
+| Prontuário                   | vacinação, castração, condição e exame                |
+| Denúncias e avaliações       | denúncia, resolução, avaliação e reputação            |
+| Notificações e buscas salvas | avisos, preferências, filtros e alertas               |
+| Storage                      | metadados, limites e URLs assinadas                   |
 
 `ProfileDraft` é o perfil como o formulário o enxerga: campos de texto e booleanos podem ser `''` enquanto a pessoa não respondeu.
 
@@ -140,12 +154,24 @@ O arquivo `apps/web/mock-server/contract.test.js` valida as **respostas reais** 
 
 O módulo de autenticação (#48) implementa a decisão 22 com `jose` (JWT HS256, algoritmo fixo na verificação) e `@node-rs/argon2` (hash `$argon2id$`). `POST /auth/register`, `/auth/login`, `/auth/refresh` e `/auth/logout` são espelhados em `/api/auth/*`; `GET /me` devolve o usuário autenticado.
 
-- `requireAuth` valida o Bearer, consulta o usuário e preenche `req.auth` (claims) e `req.user` (linha do banco). `currentUser` prefere essa identidade; `X-Demo-User-Id` continua apenas como transição para os módulos legados até a #4.
+- `requireAuth` valida o Bearer, consulta o usuário e preenche `req.auth` (claims) e `req.user` (linha do banco). Cabeçalhos `X-Demo-*` pertencem ao modo mock e não substituem autenticação nas rotas reais.
 - O access token (~15 min) traz `sub`, `type: 'access'` e `platformRole`. O refresh é um token opaco de 48 bytes: o cookie guarda o original e o banco (`RefreshToken`) guarda só o SHA-256, com `revokedAt` para revogação e detecção de reuso.
-- `platformRole` (`USUARIO`/`MODERADOR`) é novo e distinto de `role`/`roles`, que pertencem ao contrato do mock-server e ainda alimentam a área da instituição.
+- `platformRole` (`USUARIO`/`MODERADOR`) representa o papel global da plataforma. Papéis de organização pertencem a `Membership` e são avaliados no contexto da organização selecionada.
 - Os schemas `registerSchema` e `authLoginSchema` vivem em `@adotapet/shared` e são usados na validação de entrada e na OpenAPI.
 
 ## Roteamento e carregamento
+
+### Grupos de rotas do frontend
+
+| Grupo                | Rotas principais                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------- |
+| Públicas             | `/`, `/pets`, `/pets/:petId`, `/entrar`, `/cadastro`, `/criar-conta`, `/convite/:token`               |
+| Adotante             | `/favoritos`, `/minhas-buscas`, compatibilidade, questionário, `/solicitacoes`, `/adocoes` e detalhes |
+| Conta autenticada    | `/perfil`, `/notificacoes`, `/notificacoes/preferencias`, `/denuncias/nova`, `/minhas-denuncias`      |
+| Organização          | painel, pets, solicitações, adoções e prontuários sob `/organizacao`                                  |
+| Administração da ONG | `/organizacao/membros`, `/organizacao/convites`, `/organizacao/dados`                                 |
+
+`ProtectedRoute` exige sessão, `AccountTypeRoute` restringe por tipo de conta e a área da organização consulta vínculo e permissões. A proteção do frontend melhora a navegação, mas a API sempre repete autenticação e autorização; esconder um botão não é controle de segurança.
 
 - `main.tsx`: `ErrorBoundary` → `QueryClientProvider` → `BrowserRouter` → `App` (e as devtools do TanStack Query só em desenvolvimento).
 - `App.tsx`: busca o perfil para o `Layout`, e envolve as rotas em `ErrorBoundary` (com `resetKeys` na rota) e `Suspense`.

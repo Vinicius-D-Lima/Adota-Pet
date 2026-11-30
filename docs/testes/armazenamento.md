@@ -10,7 +10,7 @@ Cada linha da tabela é um teste de `apps/api`, escrito com Vitest e supertest c
 
 > **Sem Docker (#47/#96):** o projeto não sobe o SeaweedFS do compose. Os testes usam um S3 compatível em processo (`s3rver`, `apps/api/test/storage-server.ts`) com as mesmas credenciais por variável de ambiente; a API fala a API S3, então a validade contra SeaweedFS/R2/S3 vem da compatibilidade do protocolo. Para rodar os testes de verdade contra outro provedor, basta apontar `STORAGE_*` para ele.
 
-> **Integração pendente:** o módulo está pronto, mas `#24`, `#26`, `#29` e `#49` ainda não o consomem. O passo a passo para cada módulo está em [`../storage-integracao.md`](../storage-integracao.md).
+> **Integração atual:** check-ins, denúncias e prontuário já possuem pontos de integração com o módulo de armazenamento. O cadastro de pets ainda pode usar URLs externas conforme o fluxo. O passo a passo e as regras comuns permanecem em [`../storage-integracao.md`](../storage-integracao.md). A integração só fica comprovada quando os testes do módulo consumidor e os testes `STO` passam contra o provedor de teste.
 
 ## Testes
 
