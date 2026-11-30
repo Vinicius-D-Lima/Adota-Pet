@@ -1,82 +1,121 @@
 # Roadmap e pendências
 
-O que ainda falta, o que sabemos que é limitado e como seguir para a fase do backend.
+Estado das pendências técnicas e funcionais depois da entrada do backend real. Para decisões e etapas anteriores, consulte [Decisões técnicas](decisoes.md) e [Histórico](historico.md).
 
-## Resumo
+## Resumo atual
 
-| Item                                     | Situação                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------ |
-| Acessibilidade (#57)                     | **Revertida.** Falta decidir se volta e refazer o PR sobre a `dev` |
-| Recomendações "Para você" (#33)          | Aberta; precisa de adaptação para a entrega só com frontend        |
-| Área da organização (#60 e relacionadas) | Depende de backend e autenticação                                  |
-| Fase do backend                          | Não iniciada                                                       |
-| Publicação                               | Sem deploy; o mock precisa de hospedagem à parte                   |
+| Área                         | Estado                                                           |
+| ---------------------------- | ---------------------------------------------------------------- |
+| Frontend e API real          | Implementados no monorepo                                        |
+| PostgreSQL e Prisma          | Implementados com schema, migrations e seed                      |
+| JWT e sessões                | Implementados                                                    |
+| Organizações e permissões    | Implementadas com membros, convites e CASL                       |
+| Fluxo de adoção              | Solicitação, etapas, chat, adoção e acompanhamento implementados |
+| Prontuário                   | Implementado                                                     |
+| Denúncias e moderação        | Implementadas na API e acompanhamento disponível ao denunciante  |
+| Notificações e buscas salvas | Implementadas                                                    |
+| Storage e jobs               | Implementados; dependem da infraestrutura configurada            |
+| Acessibilidade completa      | Pendente de retomada e validação                                 |
+| Pipeline de segurança        | Pendente                                                         |
+| DAST                         | Pendente                                                         |
+| Deploy                       | Não automatizado                                                 |
+| Suíte completa               | Precisa voltar a ficar integralmente verde                       |
 
-## Acessibilidade (#57)
+## Prioridade 1: estabilidade
 
-O trabalho existe e foi validado, mas foi desfeito pelo PR #82 e **não está na `dev`**. A issue #57 está fechada. Duas saídas:
+### Corrigir a suíte completa
 
-1. **O revert foi proposital:** nada a fazer. Se a issue deve refletir isso, reabra-a ou feche-a como não planejada.
-2. **O revert foi por engano ou provisório:** abrir um PR novo a partir da `dev`, reaproveitando o que o #81 trazia (lista em [Histórico](historico.md#o-revert-da-acessibilidade-81-e-82)) e adaptando aos componentes de `src/components/ui`. Atenção a dois pontos descobertos na validação do #81:
-   - o teste do `axe` precisa usar um pet **sem** solicitação ativa no questionário (senão a página redireciona) e esperar o conteúdo real, não só o título;
-   - o esqueleto de carregamento com `aria-label` precisa de `role="status"`.
+A branch só deve ser considerada validada quando os testes de web, API e shared passarem em conjunto. Na última revisão documental, havia falhas em testes de API e frontend, incluindo fixtures de banco, respostas diferentes do contrato esperado, timeouts e mocks desatualizados.
 
-Critérios de aceite da issue, para conferência: fluxo completo só com teclado e foco sempre visível; menu mobile que abre e fecha pelo teclado e anuncia o estado; sem animações com "reduzir movimento"; axe sem violações críticas ou sérias; contraste AA em todas as combinações.
+A correção deve distinguir:
 
-## Pendências em relação ao Plano de Projeto
+- regressão da aplicação;
+- teste que não acompanhou uma mudança válida;
+- dado de teste ou reset inconsistente;
+- timeout ou falta de isolamento;
+- dependência externa indisponível.
 
-A lista completa está em [Escopo prometido x entregue](escopo-prometido-vs-entregue.md#5-pendências-em-relação-ao-plano). Em resumo: acessibilidade completa, decisão sobre o cancelamento de `Aprovada` (REQ-18), registro do teste de aceite e da demonstração, lições aprendidas e versão 1.1 do plano.
+### Validar a cadeia de migrations
 
-## Frontend ainda possível com o mock
+O banco de teste deve aplicar `prisma migrate deploy` desde uma base vazia. O fallback para `prisma db push` é útil em diagnóstico, mas não pode mascarar uma migration quebrada.
 
-- **#33, Recomendações "Para você":** a issue prevê recomendações e compatibilidade vindas da API. Sem backend, pode ser adaptada para usar a compatibilidade já calculada no cliente (`calculateCompatibility`) sobre a lista de pets, ou para uma rota nova no mock (por exemplo `GET /me/matches`).
-- **Cobertura de testes:** a página inicial e a página de detalhe têm menos testes do que as demais.
-- **Validação do perfil na leitura:** `useAdopterProfile` converte a resposta à mão (`toAdopterProfile`); poderia passar por um schema Zod como os outros hooks.
+### Tornar o banco de teste obrigatório no CI
+
+Testes de autenticação, autorização, concorrência e isolamento não devem ser silenciosamente ignorados porque `TEST_DATABASE_URL` não foi configurada. O pipeline deve falhar com uma explicação clara.
+
+## Prioridade 2: segurança automatizada
+
+Implementar o pipeline de segurança previsto nas issues correspondentes:
+
+- auditoria de dependências de produção e desenvolvimento;
+- análise estática, como CodeQL;
+- detecção de segredos;
+- análise da imagem do compose e da configuração (Hadolint/Trivy), hoje ausente do CI;
+- DAST com OWASP ZAP;
+- testes de contrato com Schemathesis;
+- relatório e política para vulnerabilidades conhecidas.
+
+Também é necessário revisar CORS, cookies e proteção CSRF para uma implantação em que frontend e API estejam em origens diferentes.
+
+## Prioridade 3: cobertura e qualidade
+
+- adicionar cobertura de testes e limites mínimos por workspace;
+- reduzir testes dependentes de temporização e avisos de `act` no frontend;
+- manter o catálogo de testes sincronizado com os IDs realmente presentes no código;
+- evitar duplicidade de registro de routers;
+- corrigir avisos de compatibilidade futura do PostgreSQL e do driver `pg`;
+- garantir que artefatos locais de ferramentas não entrem no `format:check`.
+
+## Prioridade 4: experiência e acessibilidade
+
+A acessibilidade completa precisa ser retomada sobre os componentes atuais:
+
+- navegação integral por teclado;
+- foco visível e ordem de foco;
+- menu móvel acessível;
+- link para pular ao conteúdo;
+- suporte a `prefers-reduced-motion`;
+- contraste AA;
+- testes automatizados com axe;
+- validação manual com leitor de tela.
+
+## Prioridade 5: operação e produção
+
+- definir ambientes de homologação e produção;
+- automatizar deploy da API e do frontend;
+- aplicar migrations como etapa controlada;
+- configurar storage privado e SMTP;
+- centralizar logs, métricas e alertas;
+- planejar backup e restauração do PostgreSQL;
+- documentar rotação de segredos e resposta a incidentes.
 
 ## Limitações conhecidas
 
-- **Usuário único e sem autenticação:** tudo fala do usuário `demo`.
-- **Estados da solicitação:** `Aprovada` e `Recusada` existem no contrato e na interface, mas o mock não leva uma solicitação até eles; só o seed traz exemplos.
-- **Distância:** calculada a partir de coordenadas fixas, sem geolocalização do navegador.
-- **Imagens:** os pets usam URLs externas; não há upload.
-- **Compatibilidade:** calculada no cliente, com critérios de peso igual e sem ajuste de pesos.
-- **Hospedagem:** o json-server não roda em hospedagem estática (ver [Visão geral](visao-geral.md#publicar-o-frontend)).
-- **Módulos fora do escopo:** chat, etapas da solicitação, pós-adoção, avaliações, denúncias, notificações e prontuário.
+- `dev:mock` usa identidade e papéis de demonstração; não comprova segurança real;
+- fotos externas podem ficar indisponíveis independentemente da aplicação;
+- uploads, e-mail e jobs dependem das variáveis e serviços do ambiente;
+- não há deploy ou monitoramento automático;
+- acessibilidade completa ainda não foi certificada;
+- testes existentes cobrem muitos ataques, mas não substituem revisão manual ou teste de invasão.
 
-## Fase 2: backend
+## Funcionalidades futuras ou de refinamento
 
-Já existem issues de backend e de frontend separadas, cada uma com critérios de aceite. Ordem sugerida:
-
-| Ordem | Issues                   | Tema                                                                                                  |
-| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------- |
-| 1     | #3                       | Migrar o projeto para monorepo (preparação para o backend)                                            |
-| 2     | #9                       | Imagem Docker de banco de dados para persistência real                                                |
-| 3     | #47                      | Padrões transversais da API (framework, ORM, erros, validação, docs, logs, testes)                    |
-| 4     | #48                      | Usuários e autenticação (cadastro, login e JWT)                                                       |
-| 5     | #4 e #5                  | Autenticação no React (login, cadastro e sessão) e middleware de rotas                                |
-| 6     | #49, #50, #51 e #18      | Pets, solicitações, favoritos e perfil do adotante na API                                             |
-| 7     | #27, #28, #41 e #60      | Organizações, papéis e permissões, e a área da organização                                            |
-| 8     | #19 e #33                | Serviço de matching e as recomendações "Para você"                                                    |
-| 9     | #20, #21, #22, #34 a #36 | Máquina de estados da solicitação, entrevista e visita, chat, e as telas do adotante e do responsável |
-| 10    | #29 e #42                | Prontuário médico do pet                                                                              |
-| 11    | #23, #24, #37 e #38      | Adoção e acompanhamento pós-adoção                                                                    |
-| 12    | #30, #31, #43 e #44      | Notificações, filtros salvos e alertas                                                                |
-| 13    | #25, #26, #39 e #40      | Avaliações, reputação, denúncias e moderação                                                          |
-
-### Como trocar o mock pelo backend
-
-O frontend só conhece a URL base e o contrato.
-
-1. Aponte `VITE_API_URL` para o backend (ou ajuste o proxy do Vite).
-2. Mantenha as rotas e os formatos descritos em [API simulada](api-simulada.md): `{ data, total }` nas listas, solicitação com o pet embutido, datas em ISO, e erros no formato `{ statusCode, error, message, details }` com os códigos 400, 404, 409 e 422 com o mesmo significado.
-3. Rode `mock-server/contract.test.js` como referência: ele mostra exatamente o que o frontend valida.
-4. Troque o usuário fixo pela sessão autenticada (#48, #4 e #5), e as rotas `/me/*` passam a depender do token.
-5. A tela de compatibilidade passa a consumir o resultado do serviço de matching (#19), se ele for entregue.
+- aprimorar recomendação e ranking com dados reais e métricas de qualidade;
+- melhorar a experiência de seleção e troca entre múltiplas organizações;
+- ampliar relatórios operacionais e de moderação;
+- revisar textos e estados de todas as telas depois da estabilização do backend;
+- consolidar telas administrativas que ainda existem somente como endpoints.
 
 ## Próximos passos recomendados
 
-1. Decidir sobre a acessibilidade (#57) e, se for o caso, refazer o PR.
-2. Validar a `dev` completa (`npm ci`, lint, formatação, tipos, testes, build e um teste no navegador com o mock).
-3. Abrir o PR `dev` → `main`, para que as issues com "Closes" fechem sozinhas e a `main` receba tudo.
-4. Limpar as branches já mescladas.
-5. Escolher entre adaptar a #33 (ainda frontend) ou iniciar a fase do backend (#3, #9 e #47).
+1. Corrigir e classificar todas as falhas da suíte.
+2. Validar migrations em banco vazio e remover dependência do fallback para aprovação.
+3. Exigir banco de teste no CI.
+4. Implementar o pipeline de segurança.
+5. Adicionar cobertura mínima.
+6. Retomar acessibilidade.
+7. Preparar homologação, observabilidade e deploy.
+
+## Observação sobre documentos de gerência
+
+Os documentos de gerência são mantidos separadamente. Este roadmap descreve apenas o estado técnico observado no repositório e não altera cronograma, orçamento, responsáveis ou artefatos gerenciais.

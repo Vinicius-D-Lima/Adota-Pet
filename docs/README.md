@@ -1,34 +1,48 @@
 # Documentação do AdotaPet
 
-Esta pasta reúne tudo o que foi feito no frontend do AdotaPet até aqui: o que o produto faz, como o código está organizado, como a API simulada se comporta, as decisões tomadas e o que falta.
+Esta pasta descreve o produto, a arquitetura, a operação, os testes e a evolução do AdotaPet.
 
-> **Estado em 05/10/2026.** A documentação descreve a branch `refact/dependencies-docs` (Tailwind CSS, react-hook-form, seed ampliado e manuais), aberta em PR para a `dev`. A entrega atual é **somente o frontend**, consumindo uma API simulada com json-server. Não há backend, autenticação nem banco de dados reais.
+> **Estado atual:** o repositório é um monorepo npm workspaces formado por `@adotapet/web` (`apps/web`), `@adotapet/api` (`apps/api`) e `@adotapet/shared` (`packages/shared`). A aplicação completa usa React, Express, PostgreSQL, Prisma e autenticação JWT. O json-server continua disponível apenas como modo de demonstração e desenvolvimento sem banco. Há também um `docker-compose.yml` opcional que sobe Postgres local, API e frontend para testar sem configurar credenciais. Documentos como o plano, as decisões e o histórico registram fases anteriores e não devem ser interpretados como fotografia do código atual.
 
 ## Índice
 
-| Documento                                                      | Para que serve                                                                   |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [Visão geral](visao-geral.md)                                  | O produto, o escopo entregue, o que ficou fora e como rodar                      |
-| [Funcionalidades](funcionalidades.md)                          | Cada tela e cada regra de negócio, em detalhe                                    |
-| [Arquitetura](arquitetura.md)                                  | Stack, estrutura de pastas, fluxo de dados, rotas, cache e tratamento de erros   |
-| [API simulada](api-simulada.md)                                | Contrato do json-server, regras de validação, erros e dados de exemplo           |
-| [Componentes de UI](componentes-ui.md)                         | A biblioteca de componentes em `src/components/ui` e os componentes de aplicação |
-| [Qualidade, testes e CI](qualidade-e-ci.md)                    | Scripts, ESLint, Prettier, testes, workflow de CI e fluxo de branches e PRs      |
-| [Decisões técnicas](decisoes.md)                               | Por que as coisas foram feitas do jeito que foram                                |
-| [Histórico](historico.md)                                      | Linha do tempo de PRs e issues, inclusive o revert da acessibilidade             |
-| [Roadmap e pendências](roadmap.md)                             | O que ainda falta, limitações conhecidas e a fase do backend                     |
-| [Manual de instalação](manual-de-instalacao.md)                | Pré-requisitos, instalação, execução, build, publicação e problemas comuns       |
-| [Manual de operação](manual-de-operacao.md)                    | Rotina, dados do mock, configuração, fluxo de PRs e resolução de problemas       |
-| [Manual do usuário](manual-do-usuario.md)                      | Passo a passo do fluxo de adoção, do perfil ao cancelamento                      |
-| [Plano de Projeto](plano-de-projeto.md)                        | O plano da equipe (v1.0), como entregue                                          |
-| [Escopo prometido x entregue](escopo-prometido-vs-entregue.md) | Requisitos do plano x o que existe, com as divergências justificadas             |
-| [Prototipagem e refinamento](prototipagem-e-refinamento.md)    | Do protótipo à versão atual, rodada por rodada                                   |
+| Documento                                                      | Para que serve                                                                           |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Visão geral](visao-geral.md)                                  | Estado atual do produto, escopo entregue, execução e limitações                          |
+| [Funcionalidades](funcionalidades.md)                          | Telas, rotas e regras de negócio                                                         |
+| [Arquitetura](arquitetura.md)                                  | Stack, estrutura, autenticação, fluxo de dados, cache e contratos                        |
+| [API simulada](api-simulada.md)                                | Contrato e limitações do modo demonstrativo com json-server                              |
+| [Componentes de UI](componentes-ui.md)                         | Biblioteca de componentes do frontend                                                    |
+| [Qualidade, testes e CI](qualidade-e-ci.md)                    | Scripts, ESLint, Prettier, Vitest e GitHub Actions                                       |
+| [Testes do monorepo](testes/monorepo.md)                       | Verificações `MONO-01` a `MONO-06`                                                       |
+| [Testes do backend](testes/README.md)                          | Catálogo de testes funcionais, de segurança e de infraestrutura                          |
+| [Integração do storage](storage-integracao.md)                 | Arquivos privados, uploads e URLs assinadas                                              |
+| [Permissões no frontend](permissoes-frontend.md)               | Organizações, seleção do contexto e regras consumidas pela interface                     |
+| [Decisões técnicas](decisoes.md)                               | Registro cronológico das decisões e das soluções que as substituíram                     |
+| [Histórico](historico.md)                                      | Linha do tempo de PRs e issues                                                           |
+| [Roadmap e pendências](roadmap.md)                             | Trabalho ainda necessário e limitações conhecidas                                        |
+| [Manual de instalação](manual-de-instalacao.md)                | Docker, preparação do ambiente, banco, execução, build e problemas comuns                |
+| [Manual de operação](manual-de-operacao.md)                    | Rotina da aplicação real e do modo mock, migrations, jobs, storage, e-mail e diagnóstico |
+| [Manual do usuário](manual-do-usuario.md)                      | Uso por adotantes, responsáveis, organizações e moderadores                              |
+| [Plano de Projeto](plano-de-projeto.md)                        | Plano v1.0 entregue pela equipe; documento histórico                                     |
+| [Escopo prometido x entregue](escopo-prometido-vs-entregue.md) | Comparação do escopo acadêmico original com a evolução posterior                         |
+| [Prototipagem e refinamento](prototipagem-e-refinamento.md)    | Evolução do protótipo; documento histórico                                               |
 
 ## Comece por aqui
 
-- **Quero rodar o projeto:** [Manual de instalação](manual-de-instalacao.md) (ou [Visão geral → Como executar](visao-geral.md#como-executar)).
+- **Quero testar sem configurar nada:** [Manual de instalação → Docker](manual-de-instalacao.md#2-testar-com-docker-caminho-mais-simples).
+- **Quero rodar a aplicação completa:** [Manual de instalação](manual-de-instalacao.md#7-preparar-o-banco-e-executar-a-aplicação-completa).
+- **Quero rodar sem banco:** [Manual de instalação](manual-de-instalacao.md#8-executar-o-modo-de-demonstração).
 - **Quero usar o sistema:** [Manual do usuário](manual-do-usuario.md).
-- **Quero comparar com o plano:** [Escopo prometido x entregue](escopo-prometido-vs-entregue.md).
-- **Quero entender uma regra de negócio** (compatibilidade, solicitação duplicada, cancelamento): [Funcionalidades](funcionalidades.md).
-- **Vou mexer no código:** [Arquitetura](arquitetura.md) e [Qualidade, testes e CI](qualidade-e-ci.md).
-- **Vou integrar um backend real:** [API simulada](api-simulada.md) e [Roadmap](roadmap.md#fase-2-backend).
+- **Quero entender o código:** [Arquitetura](arquitetura.md).
+- **Quero entender uma regra de negócio:** [Funcionalidades](funcionalidades.md).
+- **Quero validar uma alteração:** [Qualidade, testes e CI](qualidade-e-ci.md) e [Testes do backend](testes/README.md).
+- **Quero saber o que ainda falta:** [Roadmap e pendências](roadmap.md).
+
+## Fonte de verdade
+
+Em caso de divergência:
+
+1. schemas e migrations do código definem o contrato executável;
+2. [Arquitetura](arquitetura.md) e [Funcionalidades](funcionalidades.md) descrevem a versão atual;
+3. plano, prototipagem, decisões e histórico preservam o contexto da época em que foram escritos.

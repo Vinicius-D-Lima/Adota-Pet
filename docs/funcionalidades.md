@@ -1,21 +1,49 @@
 # Funcionalidades
 
-Descrição de cada tela e das regras de negócio. Todas leem e gravam dados pela [API simulada](api-simulada.md).
+Descrição de cada tela e das regras de negócio. Todas leem e gravam dados pela [API simulada](api-simulada.md) (`npm run dev:mock`) ou pela API real com autenticação JWT.
+
+## Autenticação e rotas privadas
+
+- **Modo real** (padrão com o backend na porta 3002): `/entrar` e `/cadastro` chamam `/auth/login` e `/auth/register`. O access token fica apenas em memória, nunca em `localStorage`/`sessionStorage`; o refresh rotaciona em cookie `httpOnly + Secure + SameSite` e as requisições usam `credentials: 'include'`. Em 401, o frontend renova uma única vez e repete a chamada.
+- **Modo demo** (`npm run dev:mock`): o mock-server não tem `/auth/*`, então a sessão continua sendo a conta de demonstração, enviada nos headers `X-Demo-User-Id`/`X-Demo-Role`.
+- **Públicas:** início, listagem e detalhe de pets, login, criação de conta e leitura do convite. **Privadas:** compatibilidade, perfil, favoritos, buscas salvas, solicitações, questionário, adoções, notificações, denúncias e área da organização. Ao restaurar a sessão no boot, os guards mostram "Verificando sua sessão..." em vez de "piscar" deslogado; após login, o usuário volta para a rota de origem quando aplicável.
+
+### Criação de conta
+
+- A pessoa escolhe entre **adotante** e **responsável por pets** antes de preencher o cadastro.
+- Adotantes informam os dados pessoais obrigatórios. Preferências, rotina, experiência e moradia podem ser completadas depois, mas o fluxo de compatibilidade e solicitação pode exigir esses dados.
+- Responsáveis escolhem entre **pessoa física/protetor independente** e **pessoa jurídica/instituição**. A identificação exigida muda entre CPF e CNPJ.
+- Depois da criação bem-sucedida, os dados são persistidos no perfil correspondente e a pessoa é direcionada à aplicação.
+- Favoritar e conhecer um pet exigem conta, mas não exigem todo o perfil preenchido. O preenchimento adicional é cobrado quando necessário para compatibilidade e solicitação.
 
 ## Mapa de rotas
 
-| Rota                               | Tela                  | Observação                                       |
-| ---------------------------------- | --------------------- | ------------------------------------------------ |
-| `/`                                | Início                | Pet em destaque e os 3 pets mais recentes        |
-| `/pets`                            | Encontrar pets        | Busca, filtros e paginação; filtros ficam na URL |
-| `/pets/:petId`                     | Detalhe do pet        | Etapa 1 do fluxo                                 |
-| `/pets/:petId/compatibilidade`     | Compatibilidade       | Etapa 2                                          |
-| `/pets/:petId/questionario`        | Questionário          | Etapa 3                                          |
-| `/solicitacoes/:requestId/enviada` | Confirmação           | Etapa 4                                          |
-| `/solicitacoes`                    | Minhas solicitações   | Acompanhamento e cancelamento                    |
-| `/favoritos`                       | Favoritos             | Pets favoritados                                 |
-| `/perfil`                          | Meu perfil            | Dados usados na compatibilidade e na solicitação |
-| qualquer outra                     | Página não encontrada | Não redireciona: o endereço da barra não muda    |
+| Rota                                            | Tela                        | Acesso                            |
+| ----------------------------------------------- | --------------------------- | --------------------------------- |
+| `/`                                             | Início                      | Público                           |
+| `/pets`                                         | Encontrar pets              | Público                           |
+| `/pets/:petId`                                  | Detalhe do pet              | Público                           |
+| `/entrar`, `/cadastro`, `/criar-conta`          | Autenticação e criação      | Visitante                         |
+| `/favoritos`                                    | Favoritos                   | Adotante                          |
+| `/minhas-buscas`                                | Buscas salvas               | Adotante                          |
+| `/pets/:petId/compatibilidade`                  | Compatibilidade             | Adotante                          |
+| `/pets/:petId/questionario`                     | Questionário                | Adotante                          |
+| `/solicitacoes`                                 | Minhas solicitações         | Adotante                          |
+| `/solicitacoes/:requestId/enviada`              | Confirmação                 | Adotante                          |
+| `/adocoes`, `/adocoes/:adoptionId`              | Adoções e acompanhamento    | Adotante                          |
+| `/perfil`                                       | Meu perfil                  | Conta autenticada                 |
+| `/notificacoes`                                 | Notificações                | Conta autenticada                 |
+| `/notificacoes/preferencias`                    | Preferências de notificação | Conta autenticada                 |
+| `/denuncias/nova`, `/minhas-denuncias`          | Denunciar e acompanhar      | Conta autenticada                 |
+| `/organizacao`                                  | Painel da organização       | Membro                            |
+| `/organizacao/pets` e rotas de cadastro/edição  | Pets da organização         | Membro autorizado                 |
+| `/organizacao/solicitacoes` e detalhe           | Solicitações recebidas      | Membro autorizado                 |
+| `/organizacao/adocoes`                          | Adoções da organização      | Membro                            |
+| `/organizacao/pets/:petId/prontuario`           | Prontuário médico           | Membro da organização dona do pet |
+| `/organizacao/membros`, `/organizacao/convites` | Equipe e convites           | Conforme permissão                |
+| `/organizacao/dados`                            | Dados da organização        | Conforme permissão                |
+| `/convite/:token`                               | Aceite de convite           | Conta convidada                   |
+| qualquer outra                                  | Página não encontrada       | Público                           |
 
 O fluxo de adoção tem quatro etapas, mostradas pelo componente `FlowSteps`: **Conhecer o pet → Compatibilidade → Questionário → Solicitação**.
 
@@ -53,7 +81,7 @@ Apresentação do produto, chamada para o perfil, explicação do fluxo em três
 
 ## Compatibilidade (`/pets/:petId/compatibilidade`)
 
-Compara o perfil do adotante com o pet. O cálculo é feito **no cliente** (`src/utils/calculateCompatibility.ts`), com 7 critérios de peso igual:
+Compara o perfil do adotante com o pet. O cálculo é feito **no cliente** (`apps/web/src/utils/calculateCompatibility.ts`), com 7 critérios de peso igual:
 
 | #   | Critério           | Vira "ponto de atenção" quando...                                           |
 | --- | ------------------ | --------------------------------------------------------------------------- |
@@ -120,6 +148,28 @@ Mostra o código da solicitação, a organização, o pet e **a data real de env
   - **409** (o status mudou no servidor) e falha de rede mostram mensagens próprias, e a lista é recarregada.
 - Estado vazio ("Nenhuma solicitação ainda") e estado de erro. Se o pet de uma solicitação não existir mais, aparece "Pet indisponível".
 
+## Área da organização (`/organizacao`)
+
+Rotas protegidas por `OrganizacaoGuard`: sem sessão, a pessoa vai para `/entrar`; sem vínculo com uma organização (403 em `GET /me/permissions`), volta para a home. Erros de rede mostram "Tentar novamente" em vez de expulsar a pessoa.
+
+- **Painel (`/organizacao`)**: total de pets publicados, solicitações aguardando decisão, adoções aprovadas e atalhos para pets e solicitações.
+- **Pets (`/organizacao/pets`)**: cadastro, edição e remoção dos pets da organização.
+- **Solicitações recebidas (`/organizacao/solicitacoes`)**:
+  - lista só as solicitações dos pets da organização;
+  - filtros por **etapa** e por **pet**, guardados na URL (`?estagio=interview&pet=luna`);
+  - contadores por etapa: Todas, Novas, Em entrevista, Entrevista realizada, Aprovadas e Encerradas;
+  - cada cartão mostra pet, pessoa adotante, data, status, situação da entrevista e link para o detalhe.
+- **Detalhe (`/organizacao/solicitacoes/:id`)**:
+  - respostas completas do questionário, perfil da pessoa adotante e **score de compatibilidade** com pontos fortes e de atenção (calculado no cliente, com os mesmos critérios da tela do adotante);
+  - conversa da solicitação, quando houver mensagens;
+  - ações conforme estado e permissões: "Avançar para entrevista", "Propor horários", "Marcar como realizado", "Recusar" e "Aprovar adoção";
+  - **permissões**: `requests:review` conduz a entrevista; `requests:reject` recusa; `requests:approve` (ou `canApprove`) aprova. Voluntários não veem "Aprovar adoção"; administradores veem. Botões sem permissão não são renderizados.
+  - **aprovação** só é liberada com a entrevista em `REALIZADA`; enquanto não estiver, o botão fica desabilitado com a explicação "Marque a entrevista como realizada para liberar a aprovação".
+  - **recusa** abre um modal com motivo obrigatório (mínimo de 10 caracteres). O botão de confirmar só habilita com o motivo válido, e o servidor rejeita recusa sem motivo.
+  - **agendamento**: de 1 a 3 horários futuros; o campo `datetime-local` tem `min` e o Zod bloqueia datas no passado com "Escolha um horário no futuro.".
+  - Depois de cada ação, as queries da lista e do detalhe são invalidadas pelo React Query, então a tela se atualiza sem recarregar a página.
+- Para testar como voluntário, use `npm run dev:mock` e escolha "Instituto — voluntário(a)"; o script envia `X-Demo-Role: VOLUNTEER`.
+
 ## Favoritos (`/favoritos`)
 
 - Lista os pets favoritados, com estados de carregamento, vazio e erro.
@@ -134,11 +184,57 @@ Mostra o código da solicitação, a organização, o pet e **a data real de env
 - Aviso quando o perfil salvo está incompleto, e confirmação "Perfil atualizado" depois de salvar.
 - O perfil é gravado no servidor (`PUT /me/adopter-profile`) e persiste entre recarregamentos. É ele que alimenta a compatibilidade, o atalho de preferências e a validação do envio de solicitações (perfil incompleto → 422).
 
+## Buscas salvas (`/minhas-buscas`)
+
+- O adotante salva um conjunto de filtros com um nome e pode reabri-lo posteriormente.
+- Cada conta vê apenas as próprias buscas.
+- O backend limita a quantidade de filtros salvos e rejeita critérios desconhecidos.
+- Um alerta ativo pode gerar notificação quando o processamento encontrar um novo pet compatível.
+
+## Adoções e acompanhamento (`/adocoes`)
+
+- A lista mostra somente adoções vinculadas ao adotante autenticado.
+- O detalhe reúne pet, organização, plano de acompanhamento e check-ins.
+- Check-ins podem incluir arquivos; tipos, tamanho e quantidade são validados antes do armazenamento privado.
+- As rotas da organização oferecem a visão correspondente das adoções sob sua responsabilidade.
+
+## Notificações
+
+- `/notificacoes` lista avisos, contagem de não lidas e paginação por cursor.
+- A pessoa marca notificações como lidas sem acessar dados de outra conta.
+- `/notificacoes/preferencias` controla tipos e canais disponíveis.
+- O backend usa outbox e pg-boss para efeitos assíncronos; e-mail depende da configuração SMTP.
+
+## Denúncias
+
+- `/denuncias/nova` permite denunciar usuário, organização, adoção, pet ou avaliação.
+- A criação aceita categoria, descrição e anexos permitidos, respeitando limite de uso e uma denúncia aberta por denunciante e alvo.
+- `/minhas-denuncias` mostra somente as denúncias da conta autenticada e seus estados.
+- A identidade do denunciante não é exposta ao denunciado.
+- Maus-tratos e abandono incluem orientação para canais oficiais.
+- Listagem e resolução globais são exclusivas do papel `MODERADOR` na API.
+
+## Organizações, membros e convites
+
+- Uma conta pode participar de mais de uma organização por `Membership`.
+- A organização ativa define o contexto das permissões, listas e mutações.
+- Administradores convidam por e-mail e papel; o token expira em sete dias e só pode ser aceito pela conta convidada.
+- Remover ou rebaixar o último administrador retorna 409.
+- Membros de uma organização não podem ler ou alterar recursos internos de outra.
+
+## Prontuário médico
+
+- O prontuário mantém vacinas, castração, condições e exames.
+- `vaccinated`, `neutered` e `specialCare` são derivados dos registros médicos e não aceitos como edição manual.
+- A visão pública omite exames, anexos e observações privadas.
+- A visão completa é restrita a membros da organização dona do pet e adotantes com solicitação ativa quando a regra permitir.
+- Alterações registram autor e data; anexos privados são entregues somente por URL assinada.
+
 ## Erros, 404 e carregamento
 
 - **Página 404** para rotas desconhecidas, sem redirecionar.
 - **Estados de "não encontrado"** específicos: pet e solicitação inexistentes mostram uma tela própria com link de volta.
 - **Error Boundary** na raiz do app e por rota: um erro de renderização mostra "Algo deu errado", com "Tentar novamente" e "Voltar ao início". O erro é limpo ao navegar para outra rota, e o cabeçalho continua visível.
-- **Code splitting:** cada página é carregada sob demanda (`React.lazy` + `Suspense`). O bundle inicial caiu de cerca de 384 kB para 330 kB (gzip de 116,8 para 104,4 kB).
+- **Code splitting:** cada página é carregada sob demanda (`React.lazy` + `Suspense`). Os tamanhos mudam a cada funcionalidade; use a saída atual de `npm run build` em vez de números históricos.
 - **Imagens** com `loading="lazy"` (exceto a principal da Início) e com `width` e `height` para não "pular" o layout.
 - **Favicon** em `public/favicon.svg` (pata da marca).

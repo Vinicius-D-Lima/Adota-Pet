@@ -1,57 +1,147 @@
 # Manual de operação
 
-Para quem mantém o AdotaPet rodando: subir e derrubar, manter os dados do mock, acompanhar o CI e atender problemas. O produto é um protótipo de frontend, então "operar" aqui significa cuidar da API simulada, do build e do fluxo de trabalho da equipe.
+Rotina para manter o AdotaPet em desenvolvimento e diagnóstico. O sistema pode usar a API real com PostgreSQL ou a API simulada, com capacidades diferentes.
 
-## 1. Rotina de execução
+## 1. Comandos principais
 
-| Tarefa                        | Comando              | Observação                                     |
-| ----------------------------- | -------------------- | ---------------------------------------------- |
-| Subir frontend + API simulada | `npm run dev:mock`   | Uso diário                                     |
-| Subir só o frontend           | `npm run dev`        | Precisa de uma API acessível em `VITE_API_URL` |
-| Subir só a API simulada       | `npm run mock`       | Porta `MOCK_PORT` (3001)                       |
-| Restaurar os dados            | `npm run mock:reset` | Copia `db.seed.json` sobre `db.json`           |
-| Gerar o build                 | `npm run build`      | Saída em `dist/`                               |
-| Servir o build localmente     | `npm run preview`    | Porta 4173, com a API simulada rodando         |
+| Tarefa                             | Comando                                                  | Observação                                         |
+| ---------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
+| Subir tudo com Docker              | `docker compose up --build`                              | Postgres + API + frontend, com migrations e seed   |
+| Acompanhar logs do compose         | `docker compose logs -f app`                             | API e frontend no mesmo container                  |
+| Parar o compose (mantém dados)     | `docker compose down`                                    | O volume do banco permanece                        |
+| Resetar o banco do compose         | `docker compose down -v && docker compose up`            | Apaga o volume e reaplica migrations/seed          |
+| Frontend + API real                | `npm run dev:all`                                        | Vite 5173 e Express 3002                           |
+| Somente frontend                   | `npm run dev`                                            | Requer API acessível                               |
+| Somente API real                   | `npm run backend`                                        | Requer `apps/api/.env`                             |
+| Frontend + API simulada            | `npm run dev:mock`                                       | Demonstração sem banco                             |
+| Somente API simulada               | `npm run mock`                                           | Porta 3001                                         |
+| Restaurar dados do mock            | `npm run mock:reset`                                     | Recria `db.json` a partir do seed                  |
+| Mock via Docker (sem banco)        | `docker compose --profile mock up mock web-mock --build` | Frontend 5174 e mock 3001                          |
+| Gerar Prisma Client                | `npm run db:generate`                                    | Execute após alterar o schema                      |
+| Criar migration em desenvolvimento | `npm run db:migrate`                                     | Gera e aplica uma migration                        |
+| Aplicar migrations versionadas     | `npm run db:deploy`                                      | Apropriado para CI e ambientes implantados         |
+| Aplicar seed                       | `npm run db:seed`                                        | Cria os dados iniciais                             |
+| Abrir Prisma Studio                | `npm run db:studio`                                      | Interface de inspeção do banco                     |
+| Estado dos jobs                    | `npm run jobs:status`                                    | Inspeciona a fila pg-boss                          |
+| Reprocessar jobs                   | `npm run jobs:redrive`                                   | Reenvia efeitos pendentes conforme a implementação |
+| Build completo                     | `npm run build`                                          | shared, web e API                                  |
 
-Para encerrar, use `Ctrl+C` no terminal. Não há processo em segundo plano.
+Use `Ctrl+C` para encerrar processos em desenvolvimento.
 
-## 2. Dados da API simulada
+### Ambiente Docker (teste rápido)
 
-- **Seed versionado:** `mock-server/db.seed.json`. É a "fotografia" original: 1 usuário de demonstração, 12 pets, 1 perfil completo, 1 favorito (Luna) e 4 solicitações de exemplo, uma de cada status.
-- **Banco em uso:** `mock-server/db.json`, criado na primeira execução e **ignorado pelo git**. Guarda tudo o que a pessoa faz (favoritos, perfil, solicitações).
-- **Voltar ao estado original:** `npm run mock:reset`. Faça isso antes de uma demonstração, depois de testes manuais e sempre que atualizar o projeto.
+O `docker-compose.yml` da raiz dispensa a configuração manual de `.env`. Na primeira subida, `docker/init-db.mjs` espera o Postgres, aplica `prisma migrate deploy` e roda o seed; nas subidas seguintes ele mantém os dados já cadastrados. O script `docker/postgres-init.sql` cria a extensão `pgcrypto`, exigida pela migration do pg-boss.
 
-### Solicitações do seed
+Endereços: frontend <http://localhost:5173>, API <http://localhost:3002>, Swagger <http://localhost:3002/docs>. As contas demo estão listadas no [Manual de instalação](manual-de-instalacao.md#2-testar-com-docker-caminho-mais-simples). Para trocar portas ou segredos, use as variáveis `WEB_PORT`, `API_PORT`, `JWT_SECRET`, `POSTGRES_PASSWORD` e `CORS_ORIGIN` em um `.env` na raiz.
 
-| Código     | Pet    | Status       | Para que serve                                             |
-| ---------- | ------ | ------------ | ---------------------------------------------------------- |
-| `SOL-1039` | Fred   | `Aprovada`   | Mostra o status; conta como ativa e não pode ser cancelada |
-| `SOL-1040` | Nina   | `Recusada`   | Mostra o status final e libera nova solicitação do pet     |
-| `SOL-1041` | Tobias | `Cancelada`  | Mostra uma solicitação cancelada                           |
-| `SOL-1042` | Mimi   | `Em análise` | Única que pode ser cancelada na demonstração inicial       |
+## 2. Operação da API real
 
-A próxima solicitação criada recebe `SOL-1043`. Como o mock não tem rota para aprovar ou recusar, esses dois status só existem por causa do seed.
+Antes de iniciar, confirme:
 
-## 3. Configuração
+- `DATABASE_URL` e `JWT_SECRET` configurados;
+- migrations aplicadas;
+- frontend incluído em `CORS_ORIGIN`;
+- cookies compatíveis com HTTP local ou HTTPS;
+- storage e SMTP configurados quando essas funções forem exercitadas.
 
-| Variável        | Padrão | Efeito                                                                              |
-| --------------- | ------ | ----------------------------------------------------------------------------------- |
-| `VITE_API_URL`  | `/api` | URL base que o frontend usa (definida em tempo de build)                            |
-| `MOCK_PORT`     | `3001` | Porta do json-server                                                                |
-| `MOCK_DELAY_MS` | `300`  | Latência simulada. Use `0` para testes e `1500` para ver os estados de carregamento |
+### Saúde e contrato
 
-Exemplo: `MOCK_DELAY_MS=1500 MOCK_PORT=3002 npm run mock`.
+| Endereço                                  | Uso                                |
+| ----------------------------------------- | ---------------------------------- |
+| `GET http://localhost:3002/health`        | Saúde da API e conexão com o banco |
+| `http://localhost:3002/docs`              | Interface OpenAPI                  |
+| `http://localhost:3002/docs/openapi.json` | Documento OpenAPI em JSON          |
 
-## 4. Verificação de saúde
+Respostas de erro seguem o formato `{ statusCode, error, message, details? }`. Erros internos não devem expor stack, senha, token, CPF, CNPJ ou segredo.
 
-1. `GET http://localhost:3001/pets?limit=1` deve responder 200 com `total`.
-2. `GET http://localhost:3001/me/adopter-profile` deve trazer `"isComplete": true` com o seed novo.
-3. Na interface, o menu deve mostrar o contador de favoritos (1) e de solicitações ativas (2: a `Aprovada` e a `Em análise`) logo depois do reset.
+### Banco e migrations
 
-## 5. Rotina de qualidade (antes de abrir ou atualizar um PR)
+1. Altere `apps/api/prisma/schema.prisma`.
+2. Gere uma migration com `npm run db:migrate`.
+3. Revise o SQL criado em `apps/api/prisma/migrations`.
+4. Gere o client com `npm run db:generate`.
+5. Execute os testes contra `TEST_DATABASE_URL`.
+6. Em outro ambiente, aplique com `npm run db:deploy`.
+
+Evite usar `db:push` para validar uma entrega: ele sincroniza o estado final, mas não prova que a sequência de migrations funciona.
+
+### Banco de testes
+
+`TEST_DATABASE_URL` deve apontar para um banco exclusivo. Nunca rode reset ou testes destrutivos no banco principal. Se a variável não estiver disponível, algumas suítes podem ser ignoradas; uma validação de CI confiável deve tratar a ausência do banco como erro.
+
+## 3. Autenticação e sessões
+
+- access tokens JWT são curtos e ficam em memória no frontend;
+- refresh tokens são opacos, rotacionados e armazenados como hash no banco;
+- o refresh é transportado em cookie `httpOnly`;
+- reutilização de refresh token revoga a cadeia da sessão;
+- login possui limite por IP e e-mail.
+
+Em desenvolvimento local por HTTP, `COOKIE_SECURE` precisa ser `false`. Em produção HTTPS, use cookie seguro e revise `COOKIE_SAME_SITE`, CORS e proteção contra requisições entre origens.
+
+## 4. Organizações e permissões
+
+Um usuário pode participar de mais de uma organização por `Membership`. As permissões efetivas dependem da organização selecionada, do papel do membro e das regras CASL.
+
+Ao investigar um 403:
+
+1. confirme que o usuário está autenticado;
+2. confirme que o vínculo está `ATIVO`;
+3. confira a organização selecionada;
+4. confira o papel e a permissão exigida;
+5. tente acessar o recurso de outra organização somente em banco de teste.
+
+A organização deve manter pelo menos um administrador; remover ou rebaixar o último deve retornar 409.
+
+## 5. Storage e uploads
+
+O módulo usa uma API compatível com S3. O bucket deve ser privado e o cliente recebe URLs assinadas pela aplicação.
+
+Confirme:
+
+- endpoint, região, bucket e credenciais;
+- `STORAGE_FORCE_PATH_STYLE` conforme o provedor;
+- limite e tipo de arquivo aceito por cada recurso;
+- `Content-Type` detectado pelo conteúdo;
+- expiração das URLs assinadas;
+- remoção de objetos quando o registro dono for apagado.
+
+Sem configuração de storage, as rotas correspondentes podem responder 503 enquanto o restante da API continua disponível.
+
+## 6. Jobs e notificações
+
+Com `JOBS_ENABLED=true`, efeitos assíncronos são publicados pelo outbox e processados pelo pg-boss. Use `npm run jobs:status` para diagnóstico e `npm run jobs:redrive` quando for necessário reprocessar efeitos suportados.
+
+Sem `SMTP_HOST`, o Nodemailer usa transporte JSON. Para e-mail local, pode-se utilizar Mailpit; os testes usam servidor SMTP em processo.
+
+## 7. API simulada
+
+O mock mantém seus dados em `apps/web/mock-server/db.json`, criado a partir de `db.seed.json`.
+
+```bash
+npm run dev:mock
+npm run mock:reset
+```
+
+Use o mock para demonstração de interface e contrato. Não o use para validar:
+
+- segurança JWT;
+- isolamento real entre usuários e organizações;
+- concorrência e transações;
+- migrations;
+- jobs;
+- upload privado;
+- envio de e-mail.
+
+## 8. Rotina de qualidade
 
 ```bash
 npm ci
+npm run check:workspaces
+npm run check:shared-imports
+npm run check:deps
+npm run check:contract
+npm run db:generate
 npm run lint
 npm run format:check
 npm run typecheck
@@ -59,34 +149,50 @@ npm test
 npm run build
 ```
 
-Todos os passos precisam sair sem erro. O CI executa exatamente esta sequência no Node 22. Detalhes em [Qualidade, testes e CI](qualidade-e-ci.md).
+Todos os passos devem passar antes do merge. Se um teste estiver desatualizado, atualize o teste junto com a mudança de contrato; não o remova apenas para deixar o pipeline verde.
 
-## 6. Fluxo de branches e PRs
+## 9. CI e segurança
 
-1. Crie a branch a partir da `dev` (`feat/…`, `fix/…`, `docs/…`, `refact/…`).
-2. Faça commits pequenos (`feat:`, `fix:`, `docs:`).
-3. Rode a bateria da seção 5.
-4. Abra o PR **para a `dev`**. A `main` só recebe da `dev`.
-5. Se houver conflito, traga a `dev` para a branch (`git merge origin/dev`). **Sem rebase e sem force-push.**
-6. Espere o CI ficar verde e peça revisão. Quem escreve o PR não faz o merge sozinho.
-7. As issues só fecham sozinhas ao chegar na branch padrão; como os PRs vão para a `dev`, feche-as manualmente quando o PR for mesclado.
+O workflow atual executa instalação, verificações do monorepo, Prisma, lint, formatação, tipos, testes e build. Pull requests disparam o CI; pushes diretos são configurados para a `main`.
 
-## 7. Resolução de problemas
+Limitações atuais:
 
-| Sintoma                                            | Diagnóstico                                               | Ação                                                                       |
-| -------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Listas em "Carregando…" ou erro "Tentar novamente" | API fora do ar ou porta errada                            | Confira `npm run mock`, a porta e o proxy do Vite                          |
-| 422 ao enviar solicitação                          | Perfil incompleto                                         | Complete em `/perfil` (ou `npm run mock:reset`)                            |
-| 409 ao solicitar                                   | Já há solicitação ativa para o pet                        | Cancele a anterior em `/solicitacoes`                                      |
-| 409 ao cancelar                                    | Status mudou ou é `Aprovada`/`Recusada`/`Cancelada`       | Atualize a lista; só `Enviada` e `Em análise` cancelam                     |
-| 400 em `/pets`                                     | Parâmetro desconhecido na URL                             | Use só `search`, `species`, `size`, `sex`, `city`, `sort`, `page`, `limit` |
-| CI vermelho só na mescla                           | O CI roda sobre o resultado da mescla com a `dev`         | Traga a `dev` para a branch, rode a bateria e envie                        |
-| Teste que "passa sozinho e falha em conjunto"      | TanStack Query notifica em `setTimeout(0)`                | Espere esse tick dentro de `act` (ver Qualidade e CI)                      |
-| Estilos quebrados depois de atualizar              | Dependências antigas (Tailwind 4 usa `@tailwindcss/vite`) | `npm ci` e reinicie o Vite                                                 |
+- testes dependentes de banco podem ser ignorados quando secrets não estão configurados;
+- não há workflow dedicado a SAST, secret scanning, auditoria de dependências, Trivy ou DAST;
+- não há deploy automático;
+- não há limite mínimo de cobertura configurado.
 
-## 8. Limitações operacionais
+Esses pontos devem ser tratados como pendências de infraestrutura, não como garantias já atendidas.
 
-- Um único usuário de demonstração e nenhuma autenticação.
-- O banco é um arquivo JSON: sem concorrência real e sem backup. Para um ambiente compartilhado, use um `db.json` por pessoa.
-- Sem monitoramento, logs centralizados ou deploy automático. O CI só valida.
-- As fotos dos pets são URLs externas (Unsplash); sem internet elas não carregam.
+## 10. Fluxo de branches e PRs
+
+1. Atualize a `dev` local.
+2. Crie uma branch de trabalho.
+3. Faça commits pequenos e relacionados.
+4. Execute a rotina de qualidade.
+5. Abra o PR com base `dev` e compare a sua branch.
+6. Aguarde CI e revisão antes do merge.
+7. Não use force-push em branches compartilhadas sem combinar com a equipe.
+
+## 11. Diagnóstico rápido
+
+| Sintoma                                 | Verificação                                                          |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| Proxy do Vite retorna `ECONNREFUSED`    | API não iniciou; confira `DATABASE_URL`, `JWT_SECRET` e a porta 3002 |
+| `/health` retorna 503                   | conexão, SSL ou migrations do PostgreSQL                             |
+| Rotas privadas retornam 401             | access token, restauração da sessão e cookie de refresh              |
+| Rotas da organização retornam 403       | membership, organização ativa e papel                                |
+| Upload retorna 503                      | variáveis `STORAGE_*`                                                |
+| Notificação não envia e-mail            | SMTP e estado do job/outbox                                          |
+| Teste passa sozinho e falha no conjunto | isolamento do banco, reset, temporizadores e cache                   |
+| Migration falha, mas `db push` funciona | cadeia de migrations inconsistente; corrija o SQL versionado         |
+| Imagens externas não carregam           | disponibilidade da URL remota                                        |
+
+## 12. Limitações operacionais atuais
+
+- sem deploy automático;
+- sem monitoramento e logs centralizados;
+- pipeline de segurança especializado ainda pendente;
+- acessibilidade completa ainda não validada;
+- o mock não representa o ambiente real;
+- a suíte completa precisa permanecer verde para que a branch seja considerada validada.
