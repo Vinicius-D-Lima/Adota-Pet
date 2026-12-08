@@ -6,32 +6,52 @@ A nota abaixo soma os três relatórios e o termo de encerramento. A nota é do 
 
 | Aluno | Nota |
 | --- | ---: |
-| Tamires Barbosa dos Santos | 63/100 |
-| Pedro Pimentel Nunes | 63/100 |
-| Beatriz Cardoso Abdias | 63/100 |
-| Ana Isabel Matias da Silva Basilio | 63/100 |
+| Tamires Barbosa dos Santos | 58/100 |
+| Pedro Pimentel Nunes | 58/100 |
+| Beatriz Cardoso Abdias | 58/100 |
+| Ana Isabel Matias da Silva Basilio | 58/100 |
 
 | Relatório | Arquivo | Nota |
 | --- | --- | ---: |
 | Status Report 1 | `EQUIPE_GERENCIA/status-report-1-marco-1.md` | 24/25 |
 | Status Report 2 | `EQUIPE_GERENCIA/status-report-2-marco-2.md` | 21/25 |
-| Status Report 3 | `EQUIPE_GERENCIA/status-report-3-marco-3.md` | 18/25 |
+| Status Report 3 | `EQUIPE_GERENCIA/status-report-3-marco-3.md` | 13/25 |
 | Termo de encerramento | `EQUIPE_GERENCIA/Relatorio_Final_Encerramento_AdotaPet_revisado.md` | 0/25 |
 
 ## Status Report 1 — 24/25
 
-Situação amarela. Cinco dos seis pacotes do marco 1 passaram na verificação. O 1.4.6 ficou como não demonstrado, por falta do registro da demonstração com ciência do patrocinador. O relatório recomenda não aceitar o conjunto até essa pendência e uma revisão independente. Os critérios saem do dicionário. Há requisitos, questões, mudanças e próximas ações com data. A instalação limpa no Windows falhou no comando do manual, e o relatório registra o fato. O ponto que fica de fora é a matriz que não liga REQ-13 a REQ-15 aos pacotes demonstrados, lacuna que o próprio texto aponta e não fecha.
+**O que custou pontos.** Requisitos, 1 ponto. A matriz da seção 3 mostra que REQ-13 a REQ-15 (favoritos, compatibilidade, questionário e solicitação) só estão ligados a 1.5–1.6 no plano. Mas esses requisitos foram exatamente o que vocês demonstraram nos pacotes 1.4.2 e 1.4.3. O relatório aponta a lacuna e abre a Q-04, mas não fecha. Para ficar certo, a matriz do marco 1 deveria ligar esses requisitos aos pacotes 1.4.2 e 1.4.3, marcando que só a parte de interface foi verificada e que a persistência fica para o marco 2. Se isso mudar a linha de base, o caminho é pedir a mudança.
+
+**O que ficou bom.** O relatório separa a data de corte (06/10) da data da verificação (12/10) e fixa o snapshot verificado. A situação amarela vem com o fato e com a recomendação: não aceitar o conjunto do M1 enquanto o 1.4.6 estiver sem registro. Vocês rodaram o software numa instalação limpa (filtro "Gato" com 4 resultados, `POST /requests` com 201 e `SOL-1043`, erro 500 simulado), olharam o código (lint, typecheck, build e `format:check`) e registraram até a falha do `npm run dev:mock` no Windows.
+
+**Para melhorar.** Na seção 4, os donos das questões aparecem como "PSW-2" e "GPTI-3", com o rótulo "dono proposto". O plano não diz quem são essas pessoas. Ponham o nome. A seção 2 cita um "Relatório de verificação do escopo" (`rel-verificacao-escopo-marco-1.md`) que não está no repositório, e o link da linha de base aponta para `plano-de-projeto-adotapet (2).md`, que também não existe. Link quebrado tira a força da evidência. Por fim, digam se a avaliação de vocês bate com a correção de PSW do marco 1, e expliquem o motivo quando não bater.
 
 ## Status Report 2 — 21/25
 
-Responde as perguntas do patrocinador, atualiza o escopo, traz cronograma, valor agregado com reconciliação parcial do custo real, totais, índices, previsão e horas por pessoa, de PSW e de GPTI. Os quatro pontos ficam na reconciliação marcada como parcial e no esforço restante que o relatório deixa sem a conta fechada do índice.
+**O que custou pontos.** Custo, 4 pontos. Na seção 6.1 o custo real por atividade está marcado como "provisório e parcialmente conciliado". Na seção 7, VC, IDC e ENT ficam como "Não determinável", porque as horas anteriores a 07/10 não foram recuperadas. O esforço restante de 47,5 h fica "sujeito a reconciliação", e várias atividades ficam como "não estimado". Na aula de 26/10 foi dito o que fazer com as horas não medidas até a AV1: assumir o planejado e dizer isso no texto. Com isso o custo real acumulado sai, e com ele VC, IDC e ENT com a conta. Também era preciso estimar o restante de cada atividade, mesmo que de forma aproximada, em vez de deixar "não estimado".
 
-## Status Report 3 — 18/25
+**O que ficou bom.** A regra 0/100 está escrita e aplicada atividade por atividade. Só D02 e G01 recebem VA (16 h), e o VPr e o IDP vêm com fórmula. A seção 8 mostra com números que o restante da PSW (23,5 h) não cabe nas 15 h disponíveis até 09/11. A seção 10 dá ao patrocinador três opções, cada uma com o efeito em horas e no prazo.
 
-Há matriz de posição planejada e observada, plano de ação, comunicações, escopo, qualidade, mudanças, registro de riscos e prazo, esforço e custo. A ata citada registra os acompanhamentos de 04, 12 e 16/11 no WhatsApp. O relatório diz que esse canal não prova a comunicação institucional e que o recebimento das mensagens ao patrocinador não foi confirmado. São 5 pontos da atualização de escopo, prazo e custo, 5 de partes interessadas, 3 de comunicações e 5 de riscos.
+**Para melhorar.** Na seção 5.2 o responsável de cada atividade é "PSW" ou "GPTI". Ponham a pessoa. O semáforo aparece só na visão geral (seção 3). Coloquem o semáforo também em cada atividade, com o motivo quando estiver vermelho. O VP aparece como faixa (161–176 h). Fixem o calendário e deem um número só, para que o índice seja um número só.
+
+## Status Report 3 — 13/25
+
+**O que custou pontos.** Escopo, prazo e custo, 5 pontos. A seção 1 diz que é um "cenário didático simulado". As horas anteriores a 07/10 (35 h), as horas de 02 a 16/11 (24 h), o VP de 200 h, o consumo de contingência e a previsão de 296 h são "hipóteses fictícias". Por isso, as contas da seção 7 (custo real de 252 h, IDC de 0,06, ENT de 296 h) não medem o projeto. A transparência de vocês foi correta: o relatório não esconde que os números são inventados. Mas a regra dada em aula vale nos dois sentidos. Dado inventado pesa na nota. E, para o que não foi medido até a AV1, a regra é assumir o planejado e dizer isso no texto. Para as horas de 02 a 16/11, o caminho era o apontamento real da equipe. Ficaram com crédito a qualidade (seção 5.1: suíte não executada, produto ainda sem backend) e a ficha da CR-01 no Anexo A, com motivo, impacto e pedido ao patrocinador.
+
+Partes interessadas, 1 ponto. A seção 3.1 marca todos os integrantes como "Engajamento reportado". Para Pedro, Beatriz e Tamires, a única evidência é a ata do WhatsApp, sem commit nem entrega própria no período. O plano de ação da seção 3.2 também fica "no cenário", sem prova de que foi executado. Comunicações, 3 pontos. A ata registra que os três acompanhamentos (04, 12 e 16/11) foram conversas no WhatsApp. As mensagens ao patrocinador de 09 e 16/11 também foram pelo WhatsApp, e o recebimento não foi confirmado. O envio por e-mail institucional aparece só como plano para 17/11. WhatsApp não prova comunicação. Uma ata de reunião ou uma mensagem enviada por e-mail ou Teams prova. Riscos, 3 pontos. Na seção 6, as respostas executadas e as horas de contingência consumidas (RT01 2 h, RT03 6 h, RG02 4 h etc.) vêm todas "no cenário". O próprio texto diz que são "hipóteses criadas exclusivamente para este exercício". Resposta executada precisa de evidência de que aconteceu.
+
+**O que ficou bom.** A matriz da seção 3.1 compara a posição planejada com a observada, e o patrocinador aparece sem resposta. Vocês não trataram o silêncio do patrocinador como aprovação. A tabela de riscos tem a estrutura certa: estado (em aberto, ocorreu, fechado), resposta, eficácia e contingência pelo nome de cada risco.
+
+**Para melhorar.** Fechem a seção de riscos com a situação geral de risco e os riscos novos do período. O revert de cadastro e as funcionalidades fora da EAP (CR-02) eram candidatos. O Anexo A diz que as buscas salvas constam do commit `0aa9ba5` de 03/11. Elas já estavam no repositório em 07/10 (`b39f3dc`) e no PR #90 de 31/10. Usem a primeira evidência. Assim a mudança aparece com a data em que entrou.
 
 ## Termo de encerramento — 0/25
 
 O arquivo está em `EQUIPE_GERENCIA/Relatorio_Final_Encerramento_AdotaPet_revisado.md`, na branch `equipe-gerencia`.
 
-O componente fica em 0. O arquivo confere o critério de sucesso, as áreas, o desempenho, o arquivo e lições com fato e causa. O fim é um checklist. O item "Registrar o aceite formal do patrocinador" está desmarcado. O arquivo não traz campo de assinatura do patrocinador.
+Verificação das portas. Lições aprendidas: presentes, na seção 7, com cinco lições. Campo de assinatura do patrocinador: ausente. A seção 10, "Aceite", diz que "O aceite final deve ser registrado pelo patrocinador". O arquivo termina com um checklist em que o item "- [ ] Registrar o aceite formal do patrocinador" está desmarcado. Nenhum dos dois é um campo para o patrocinador assinar. O campo pode ficar em branco, mas precisa existir e dizer que é a assinatura do patrocinador. Sem ele, o componente fica em 0. São 0 pontos do termo de abertura, 0 das seis áreas, 0 do que ficou de fora, 0 de desempenho e arquivo e 0 de lições.
+
+**O que custou pontos.** A falta do campo de assinatura do patrocinador zerou o componente inteiro, 25 pontos.
+
+**O que ficou bom.** O termo é honesto sobre o estado do produto. A seção 3 diz que o critério de sucesso (17 casos de uso com persistência e autorização) não foi atingido. As seções 5.2 e 6 não contam como entregue o que não tem evidência.
+
+**Para melhorar.** No critério de sucesso (seção 3), deem a causa de não ter sido atingido, e não apenas a falta de evidência na branch. Nas seis áreas (seção 6), deem a causa também em qualidade e em comunicação. Encerrem os riscos: RT01, RT03 e RG02 terminam "em acompanhamento", e risco aberto no termo não está encerrado. O que ficou de fora (backend, banco, autenticação, acessibilidade, na seção 5.2) tem que sair por solicitação de mudança, ou o termo cancela e registra a condição e a causa. Uma lista de pendências não basta. Em desempenho, os números de custo vêm do cenário simulado do Status Report 3, e o arquivo (seção 9) é uma lista do que "deve conter", com "Arquivar a versão final dos documentos" desmarcado. Atualizem os documentos vivos e ponham os links no GitHub. Nas lições, a Lição 3 é do grupo e ensina. Já as Lições 4 e 5 falam de falhas da suíte, Docker, banco, autenticação e storage, coisas que o próprio termo diz não existirem na branch. Cada lição precisa partir de um fato do projeto de vocês.
