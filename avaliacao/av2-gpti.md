@@ -6,17 +6,17 @@ A nota abaixo soma os três relatórios e o termo de encerramento. A nota é do 
 
 | Aluno | Nota |
 | --- | ---: |
-| Tamires Barbosa dos Santos | 58/100 |
-| Pedro Pimentel Nunes | 58/100 |
-| Beatriz Cardoso Abdias | 58/100 |
-| Ana Isabel Matias da Silva Basilio | 58/100 |
+| Tamires Barbosa dos Santos | 64/100 |
+| Pedro Pimentel Nunes | 64/100 |
+| Beatriz Cardoso Abdias | 64/100 |
+| Ana Isabel Matias da Silva Basilio | 64/100 |
 
 | Relatório | Arquivo | Nota |
 | --- | --- | ---: |
 | Status Report 1 | `EQUIPE_GERENCIA/status-report-1-marco-1.md` | 24/25 |
 | Status Report 2 | `EQUIPE_GERENCIA/status-report-2-marco-2.md` | 21/25 |
 | Status Report 3 | `EQUIPE_GERENCIA/status-report-3-marco-3.md` | 13/25 |
-| Termo de encerramento | `EQUIPE_GERENCIA/Relatorio_Final_Encerramento_AdotaPet_revisado.md` | 0/25 |
+| Termo de encerramento | `EQUIPE_GERENCIA/Relatorio_Final_Encerramento_AdotaPet_revisado.md` | 6/25 |
 
 ## Status Report 1 — 24/25
 
@@ -44,13 +44,20 @@ Partes interessadas, 1 ponto. A seção 3.1 marca todos os integrantes como "Eng
 
 **Para melhorar.** Fechem a seção de riscos com a situação geral de risco e os riscos novos do período. O revert de cadastro e as funcionalidades fora da EAP (CR-02) eram candidatos. O Anexo A diz que as buscas salvas constam do commit `0aa9ba5` de 03/11. Elas já estavam no repositório em 07/10 (`b39f3dc`) e no PR #90 de 31/10. Usem a primeira evidência. Assim a mudança aparece com a data em que entrou.
 
-## Termo de encerramento — 0/25
+## Termo de encerramento — 6/25
 
 O arquivo está em `EQUIPE_GERENCIA/Relatorio_Final_Encerramento_AdotaPet_revisado.md`, na branch `equipe-gerencia`.
 
-Verificação das portas. Lições aprendidas: presentes, na seção 7, com cinco lições. Campo de assinatura do patrocinador: ausente. A seção 10, "Aceite", diz que "O aceite final deve ser registrado pelo patrocinador". O arquivo termina com um checklist em que o item "- [ ] Registrar o aceite formal do patrocinador" está desmarcado. Nenhum dos dois é um campo para o patrocinador assinar. O campo pode ficar em branco, mas precisa existir e dizer que é a assinatura do patrocinador. Sem ele, o componente fica em 0. São 0 pontos do termo de abertura, 0 das seis áreas, 0 do que ficou de fora, 0 de desempenho e arquivo e 0 de lições.
+Verificação das portas. Lições aprendidas: presentes, na seção 7, com cinco lições. Campo de assinatura do patrocinador: ausente. A seção 10, "Aceite", diz que "O aceite final deve ser registrado pelo patrocinador". O arquivo termina com um checklist em que o item "- [ ] Registrar o aceite formal do patrocinador" está desmarcado. Nenhum dos dois é um campo para o patrocinador assinar. O campo pode ficar em branco, mas precisa existir e dizer que é a assinatura do patrocinador. A falta dele custa 5 pontos. São 4 pontos do termo de abertura, 3 das seis áreas, 0 do que ficou de fora, 2 de desempenho e arquivo e 2 de lições, 11 no total, menos os 5 do campo de assinatura.
 
-**O que custou pontos.** A falta do campo de assinatura do patrocinador zerou o componente inteiro, 25 pontos.
+**O que custou pontos.**
+
+- **Campo de assinatura (5 pontos).** O termo não tem o campo para o patrocinador assinar, pedido na aula de 16/11.
+- **Termo de abertura (1 ponto).** A seção 3 retoma o critério de sucesso e diz que ele não foi atingido, mas não diz por quê.
+- **Seis áreas (3 pontos).** RT01, RT03 e RG02 terminam "em acompanhamento", e risco aberto no termo não está encerrado (2 pontos). Qualidade e comunicação não dão a causa do que ficou pendente (1 ponto).
+- **O que ficou de fora (4 pontos).** A seção 5.2 é uma lista de pendências. Nenhum item saiu por solicitação de mudança, e o termo não cancela nenhum registrando a condição e a causa.
+- **Desempenho e arquivo (3 pontos).** O prazo traz a causa dos ajustes, mas os números de custo vêm do cenário simulado do Status Report 3. O arquivo (seção 9) é uma lista do que "deve conter", sem links e com "Arquivar a versão final dos documentos" desmarcado.
+- **Lições (3 pontos).** A Lição 3 parte de um fato do grupo e ensina. As Lições 4 e 5 falam de suíte com falhas, Docker, banco, autenticação e storage, que o próprio termo diz não existirem na branch. As Lições 1 e 2 não têm data nem fato concreto.
 
 **O que ficou bom.** O termo declara a branch que analisou. A seção 3 diz que o critério de sucesso (17 casos de uso com persistência e autorização) não foi atingido. As seções 5.2 e 6 não contam como entregue o que não tem evidência.
 
